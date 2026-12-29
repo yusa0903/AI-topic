@@ -9,6 +9,7 @@ const elements = {
   resultCount: document.querySelector("#result-count"),
   reportCount: document.querySelector("#report-count"),
   sidebarCount: document.querySelector("#sidebar-count"),
+  sidebarToggle: document.querySelector("#sidebar-toggle"),
   latestDate: document.querySelector("#latest-date"),
   empty: document.querySelector("#empty-state"),
   error: document.querySelector("#load-error"),
@@ -252,6 +253,24 @@ function renderReports() {
   elements.grid.hidden = visible.length === 0;
 }
 
+function renderTopicFiles() {
+  document.querySelectorAll(".topic-link").forEach((topic) => {
+    const list = document.createElement("div");
+    list.className = "topic-file-list";
+    list.setAttribute("aria-label", `${categoryLabel(topic.dataset.category)}のレポート`);
+    reports.filter((report) => report.category === topic.dataset.category).forEach((report) => {
+      const button = document.createElement("button");
+      button.className = "topic-file-link";
+      button.type = "button";
+      button.dataset.report = report.path;
+      button.textContent = report.path.split(/[\\/]/).pop();
+      button.title = report.title;
+      list.append(button);
+    });
+    topic.insertAdjacentElement("afterend", list);
+  });
+}
+
 function setCategory(category) {
   selectedCategory = category;
   const allReportsLink = document.querySelector(".all-reports-link");
@@ -294,6 +313,7 @@ async function initialize() {
     if (reports.length === 0) throw new Error("レポートを読み込めませんでした。");
 
     reports.sort((left, right) => right.date.localeCompare(left.date));
+    renderTopicFiles();
     const newest = reports[0];
     elements.reportCount.textContent = String(reports.length).padStart(2, "0");
     elements.sidebarCount.textContent = String(reports.length);
@@ -334,6 +354,13 @@ document.addEventListener("click", (event) => {
 elements.search.addEventListener("input", renderReports);
 elements.sort.addEventListener("change", renderReports);
 document.querySelector("#close-dialog").addEventListener("click", () => elements.dialog.close());
+elements.sidebarToggle.addEventListener("click", () => {
+  const collapsed = document.querySelector(".app-shell").classList.toggle("sidebar-collapsed");
+  elements.sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+  elements.sidebarToggle.setAttribute("aria-label", collapsed ? "サイドバーを展開" : "サイドバーを折りたたむ");
+  elements.sidebarToggle.title = collapsed ? "サイドバーを展開" : "サイドバーを折りたたむ";
+  elements.sidebarToggle.querySelector("span").textContent = collapsed ? "›" : "‹";
+});
 document.querySelector("#view-all").addEventListener("click", () => {
   document.querySelector("#library-title").scrollIntoView({ behavior: "smooth", block: "start" });
   elements.search.focus({ preventScroll: true });
