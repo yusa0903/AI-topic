@@ -229,7 +229,10 @@ function parseIndex(entries) {
   return entries
     .filter((entry) => entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
       && typeof entry.category === "string"
-      && typeof entry.path === "string")
+      && typeof entry.path === "string"
+      && entry.path.endsWith(".md")
+      && entry.path.includes("/")
+      && !entry.path.startsWith("/"))
     .map((entry) => ({
       date: entry.date,
       category: entry.category,
