@@ -2,6 +2,12 @@ const README_PATH = "README.md";
 const REPORT_START = "<!-- theme-index:start -->";
 const REPORT_END = "<!-- theme-index:end -->";
 const READING_STATE_KEY = "insight-library-reading-state";
+const ACTIVE_ACCOUNT_STORAGE_KEY = "insight-library-sync-account";
+const SUPABASE_URL = "https://rccmorfhgkvngywhxjzm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_3URG55iqjVUEunaMKelVhw_FyRZUOm6";
+const supabaseClient = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : null;
 const elements = {
   featured: document.querySelector("#featured-report"),
   grid: document.querySelector("#report-grid"),
@@ -19,10 +25,20 @@ const elements = {
   dialogTitle: document.querySelector("#dialog-title"),
   dialogMeta: document.querySelector("#dialog-meta"),
   dialogContent: document.querySelector("#dialog-content"),
+  authDialog: document.querySelector("#auth-dialog"),
+  authForm: document.querySelector("#auth-form"),
+  authEmail: document.querySelector("#auth-email"),
+  authMessage: document.querySelector("#auth-message"),
+  authStatus: document.querySelector("#auth-status"),
+  authOpen: document.querySelector("#auth-open"),
+  authUser: document.querySelector("#auth-user"),
+  authSignout: document.querySelector("#auth-signout"),
 };
 
 let reports = [];
 let selectedCategory = "all";
+let activeUser = null;
+let activeSyncUserId = null;
 const readReportPaths = new Set();
 const readLaterPaths = new Set();
 let readingStateMigrated = false;
@@ -59,6 +75,122 @@ function saveReadingState() {
     }));
   } catch {
     // Reading and browsing remain available when browser storage is blocked.
+  }
+}
+
+function setAuthMessage(message, isError = false) {
+  elements.authMessage.textContent = message;
+  elements.authMessage.classList.toggle("is-error", isError);
+  elements.authStatus.textContent = message;
+  elements.authStatus.classList.toggle("is-error", isError);
+}
+
+function renderAuthControls() {
+  const signedIn = Boolean(activeUser);
+  elements.authOpen.hidden = signedIn;
+  elements.authSignout.hidden = !signedIn;
+  elements.authUser.hidden = !signedIn;
+  elements.authStatus.hidden = !signedIn;
+  elements.authUser.textContent = activeUser?.email || "";
+}
+
+function replaceReadingState(rows, mergeLocal = false) {
+  const localRead = mergeLocal ? [...readReportPaths] : [];
+  const localLater = mergeLocal ? [...readLaterPaths] : [];
+  readReportPaths.clear();
+  readLaterPaths.clear();
+  for (const row of rows || []) {
+    if (row.is_read) readReportPaths.add(canonicalReportPath(row.report_path));
+    if (row.read_later) readLaterPaths.add(canonicalReportPath(row.report_path));
+  }
+  localRead.forEach((path) => readReportPaths.add(path));
+  localLater.forEach((path) => readLaterPaths.add(path));
+  saveReadingState();
+  reports.forEach((report) => updateTopicFileRow(report.path));
+  renderReports();
+}
+
+async function loadCloudReadingState(user, mergeLocal = false) {
+  const { data, error } = await supabaseClient
+    .from("report_labels")
+    .select("report_path,is_read,read_later")
+    .eq("user_id", user.id);
+  if (error) throw error;
+  replaceReadingState(data, mergeLocal);
+}
+
+async function syncSignedInUser(user) {
+  if (!supabaseClient || !user) return;
+  if (activeSyncUserId === user.id) {
+    activeUser = user;
+    renderAuthControls();
+    return;
+  }
+
+  let previousUserId = null;
+  try {
+    previousUserId = localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+  } catch {
+    // Account changes still work when local storage is unavailable.
+  }
+  const importLocalState = previousUserId === null;
+  const localRead = importLocalState ? [...readReportPaths] : [];
+  const localLater = importLocalState ? [...readLaterPaths] : [];
+  activeUser = user;
+  renderAuthControls();
+  setAuthMessage("クラウドのラベルを読み込んでいます。");
+
+  const { data, error } = await supabaseClient
+    .from("report_labels")
+    .select("report_path,is_read,read_later")
+    .eq("user_id", user.id);
+  if (error) throw error;
+
+  replaceReadingState(data, importLocalState);
+  if (importLocalState) {
+    const importedPaths = new Set([...localRead, ...localLater]);
+    for (const path of importedPaths) {
+      const { error: upsertError } = await supabaseClient.from("report_labels").upsert({
+        user_id: user.id,
+        report_path: path,
+        is_read: readReportPaths.has(path),
+        read_later: readLaterPaths.has(path),
+      }, { onConflict: "user_id,report_path" });
+      if (upsertError) throw upsertError;
+    }
+  }
+
+  activeSyncUserId = user.id;
+  try {
+    localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, user.id);
+  } catch {
+    // The remote database remains the source of truth.
+  }
+  renderAuthControls();
+  setAuthMessage("ラベルを同期しています。");
+}
+
+async function persistCloudReadingState(path) {
+  if (!supabaseClient || !activeUser) return;
+  const { error } = await supabaseClient.from("report_labels").upsert({
+    user_id: activeUser.id,
+    report_path: path,
+    is_read: readReportPaths.has(path),
+    read_later: readLaterPaths.has(path),
+  }, { onConflict: "user_id,report_path" });
+  if (error) {
+    setAuthMessage("クラウドへの保存に失敗しました。接続を確認してください。", true);
+    throw error;
+  }
+  setAuthMessage("ラベルを同期しました。");
+}
+
+async function refreshCloudReadingState() {
+  if (!supabaseClient || !activeUser || document.visibilityState === "hidden") return;
+  try {
+    await loadCloudReadingState(activeUser, false);
+  } catch {
+    setAuthMessage("クラウドのラベルを読み込めませんでした。", true);
   }
 }
 
@@ -401,6 +533,7 @@ function openReport(path) {
   if (!report) return;
   readReportPaths.add(path);
   saveReadingState();
+  void persistCloudReadingState(path).catch(() => {});
   updateTopicFileRow(path);
   renderReports();
   elements.dialogTitle.textContent = report.title;
@@ -450,6 +583,7 @@ document.addEventListener("click", (event) => {
     if (readLaterPaths.has(path)) readLaterPaths.delete(path);
     else readLaterPaths.add(path);
     saveReadingState();
+    void persistCloudReadingState(path).catch(() => {});
     updateTopicFileRow(path);
     renderReports();
     return;
@@ -484,6 +618,39 @@ document.addEventListener("click", (event) => {
 elements.search.addEventListener("input", renderReports);
 elements.sort.addEventListener("change", renderReports);
 elements.labelFilter.addEventListener("change", renderReports);
+elements.authOpen.addEventListener("click", () => {
+  setAuthMessage("");
+  elements.authDialog.showModal();
+  elements.authEmail.focus();
+});
+document.querySelector("#auth-close").addEventListener("click", () => elements.authDialog.close());
+elements.authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabaseClient) {
+    setAuthMessage("Supabaseに接続できません。ページを再読み込みしてください。", true);
+    return;
+  }
+  const submitButton = elements.authForm.querySelector("[type=submit]");
+  submitButton.disabled = true;
+  setAuthMessage("ログインリンクを送信しています。");
+  try {
+    const { error } = await supabaseClient.auth.signInWithOtp({
+      email: elements.authEmail.value.trim(),
+      options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` },
+    });
+    if (error) throw error;
+    setAuthMessage("メールを送りました。受信したログインリンクを開いてください。");
+  } catch (error) {
+    setAuthMessage(error instanceof Error ? error.message : "ログインリンクを送信できませんでした。", true);
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+elements.authSignout.addEventListener("click", async () => {
+  if (!supabaseClient) return;
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) setAuthMessage(error.message, true);
+});
 document.querySelector("#close-dialog").addEventListener("click", () => elements.dialog.close());
 elements.sidebarToggle.addEventListener("click", () => {
   const collapsed = document.querySelector(".app-shell").classList.toggle("sidebar-collapsed");
@@ -517,5 +684,41 @@ document.addEventListener("keydown", (event) => {
     elements.search.focus();
   }
 });
+
+renderAuthControls();
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (session?.user) {
+      queueMicrotask(() => {
+        syncSignedInUser(session.user).catch((error) => {
+          setAuthMessage(error instanceof Error ? error.message : "ラベルを同期できませんでした。", true);
+        });
+      });
+    } else if (event === "SIGNED_OUT") {
+      activeUser = null;
+      activeSyncUserId = null;
+      readReportPaths.clear();
+      readLaterPaths.clear();
+      saveReadingState();
+      renderAuthControls();
+      renderReports();
+    }
+  });
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      setAuthMessage(error.message, true);
+      return;
+    }
+    if (data.session?.user) {
+      syncSignedInUser(data.session.user).catch((syncError) => {
+        setAuthMessage(syncError instanceof Error ? syncError.message : "ラベルを同期できませんでした。", true);
+      });
+    }
+  });
+} else {
+  elements.authOpen.title = "Supabaseクライアントを読み込めません";
+}
+window.addEventListener("focus", refreshCloudReadingState);
+document.addEventListener("visibilitychange", refreshCloudReadingState);
 
 initialize();
