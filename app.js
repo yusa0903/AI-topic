@@ -1,6 +1,7 @@
 const README_PATH = "README.md";
 const REPORT_START = "<!-- theme-index:start -->";
 const REPORT_END = "<!-- theme-index:end -->";
+const READING_STATE_KEY = "insight-library-reading-state";
 const elements = {
   featured: document.querySelector("#featured-report"),
   grid: document.querySelector("#report-grid"),
@@ -21,6 +22,27 @@ const elements = {
 
 let reports = [];
 let selectedCategory = "all";
+const readReportPaths = new Set();
+const readLaterPaths = new Set();
+
+try {
+  const savedReadingState = JSON.parse(localStorage.getItem(READING_STATE_KEY) || "{}");
+  if (Array.isArray(savedReadingState.read)) savedReadingState.read.forEach((path) => readReportPaths.add(path));
+  if (Array.isArray(savedReadingState.later)) savedReadingState.later.forEach((path) => readLaterPaths.add(path));
+} catch {
+  // Keep the library usable if browser storage is unavailable or invalid.
+}
+
+function saveReadingState() {
+  try {
+    localStorage.setItem(READING_STATE_KEY, JSON.stringify({
+      read: [...readReportPaths],
+      later: [...readLaterPaths],
+    }));
+  } catch {
+    // Reading and browsing remain available when browser storage is blocked.
+  }
+}
 
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -262,16 +284,56 @@ function renderTopicFiles() {
     topic.setAttribute("aria-expanded", "true");
     list.setAttribute("aria-label", `${categoryLabel(topic.dataset.category)}のレポート`);
     reports.filter((report) => report.category === topic.dataset.category).forEach((report) => {
-      const button = document.createElement("button");
-      button.className = "topic-file-link";
-      button.type = "button";
-      button.dataset.report = report.path;
-      button.textContent = report.path.split(/[\\/]/).pop();
-      button.title = report.title;
-      list.append(button);
+      const row = document.createElement("div");
+      row.className = "topic-file-row";
+      row.dataset.filePath = report.path;
+
+      const main = document.createElement("div");
+      main.className = "topic-file-main";
+      const openButton = document.createElement("button");
+      openButton.className = "topic-file-link";
+      openButton.type = "button";
+      openButton.dataset.report = report.path;
+      openButton.textContent = report.path.split(/[\\/]/).pop();
+      openButton.title = report.title;
+
+      const status = document.createElement("span");
+      status.className = "topic-file-status";
+      status.textContent = readReportPaths.has(report.path) ? "読了" : "未読";
+      status.classList.toggle("is-read", readReportPaths.has(report.path));
+
+      const laterButton = document.createElement("button");
+      laterButton.className = "topic-file-later";
+      laterButton.type = "button";
+      laterButton.dataset.readLater = report.path;
+      const isSavedForLater = readLaterPaths.has(report.path);
+      laterButton.textContent = isSavedForLater ? "後で読む ✓" : "＋ 後で読む";
+      laterButton.setAttribute("aria-label", `${report.title}を後で読む`);
+      laterButton.setAttribute("aria-pressed", String(isSavedForLater));
+      laterButton.classList.toggle("is-saved", isSavedForLater);
+
+      main.append(openButton, status);
+      row.append(main, laterButton);
+      list.append(row);
     });
     topic.insertAdjacentElement("afterend", list);
   });
+}
+
+function updateTopicFileRow(path) {
+  const row = [...document.querySelectorAll(".topic-file-row")].find((item) => item.dataset.filePath === path);
+  if (!row) return;
+  const status = row.querySelector(".topic-file-status");
+  const isRead = readReportPaths.has(path);
+  status.textContent = isRead ? "読了" : "未読";
+  status.classList.toggle("is-read", isRead);
+
+  const laterButton = row.querySelector(".topic-file-later");
+  const isSavedForLater = readLaterPaths.has(path);
+  laterButton.textContent = isSavedForLater ? "後で読む ✓" : "＋ 後で読む";
+  laterButton.setAttribute("aria-pressed", String(isSavedForLater));
+  laterButton.classList.toggle("is-saved", isSavedForLater);
+  laterButton.title = isSavedForLater ? "後で読むから削除" : "後で読むに追加";
 }
 
 function setCategory(category) {
@@ -297,6 +359,9 @@ function setCategory(category) {
 function openReport(path) {
   const report = reports.find((item) => item.path === path);
   if (!report) return;
+  readReportPaths.add(path);
+  saveReadingState();
+  updateTopicFileRow(path);
   elements.dialogTitle.textContent = report.title;
   elements.dialogMeta.innerHTML = `<span class="tag tag-${categoryColor(report.category)}"><span class="topic-dot dot-${categoryColor(report.category)}"></span>${escapeHtml(categoryLabel(report.category))}</span><span>${formatDate(report.date)}</span>`;
   elements.dialogContent.innerHTML = renderMarkdown(report.content.replace(/^# .+\r?\n/, ""));
@@ -338,6 +403,16 @@ async function initialize() {
 }
 
 document.addEventListener("click", (event) => {
+  const readLaterButton = event.target.closest("[data-read-later]");
+  if (readLaterButton) {
+    const path = readLaterButton.dataset.readLater;
+    if (readLaterPaths.has(path)) readLaterPaths.delete(path);
+    else readLaterPaths.add(path);
+    saveReadingState();
+    updateTopicFileRow(path);
+    return;
+  }
+
   const reportButton = event.target.closest("[data-report]");
   if (reportButton) openReport(reportButton.dataset.report);
 
