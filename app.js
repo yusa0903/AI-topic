@@ -321,8 +321,6 @@ function renderTopicFiles() {
       row.className = "topic-file-row";
       row.dataset.filePath = report.path;
 
-      const main = document.createElement("div");
-      main.className = "topic-file-main";
       const openButton = document.createElement("button");
       openButton.className = "topic-file-link";
       openButton.type = "button";
@@ -345,8 +343,7 @@ function renderTopicFiles() {
       laterButton.setAttribute("aria-pressed", String(isSavedForLater));
       laterButton.classList.toggle("is-saved", isSavedForLater);
 
-      main.append(openButton, status, laterButton);
-      row.append(main);
+      row.append(openButton, status, laterButton);
       list.append(row);
     });
     topic.insertAdjacentElement("afterend", list);
