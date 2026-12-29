@@ -15,12 +15,15 @@ GitHub repository
           │ Git連携によるデプロイ
           ▼
 Vercel (静的ファイル配信)
-          │ ブラウザーから直接アクセス
-          ├─ README.md、各Markdown
-          └─ Supabase JavaScript client
-                  ▼
-          Supabase Auth + Postgres
-          (ログイン、ユーザー別ラベル)
+  ├─ index.html / styles.css / app.js
+  ├─ data/report-index.json
+  └─ テーマ別レポートMarkdown
+          │ ブラウザーが取得・表示
+          ▼
+ブラウザー (検索、閲覧、ラベル操作)
+  └─ Supabase JavaScript client
+          ├─ Supabase Auth (メールリンク認証)
+          └─ Postgres.report_labels (ラベル同期)
 ```
 
 | 領域 | 役割 | 主な管理先 |
@@ -64,10 +67,10 @@ Vercel (静的ファイル配信)
 
 ## 4. レポートの登録と読み込み
 
-1. レポートをテーマディレクトリ直下のMarkdownファイルとして追加する。
-2. GitHub Actions (`.github/workflows/update-readme.yml`) は `main` へのpush時と毎日0:17（日本時間）に `scripts/update_readme.py` を実行し、README内のテーマ別表と `data/report-index.json` を更新する。
-3. JSON一覧は日付、テーマ名、相対パスを持つ。フロントエンドはJSONを取得してレポートのメタデータを作る。READMEはGitHub上の案内として保持し、アプリの起動時には取得しない。
-4. レポート本文を相対パスで取得する。日本語テーマ名などを含むパスは、各パス要素をURLエンコードする。
+1. `consulting-trends/` または `AIモデル比較一覧/` 内にMarkdownを追加する。サブフォルダも検索対象。アプリ一覧に載せるにはファイル名に `YYYY-MM-DD` 形式の日付が必要。
+2. GitHub Actions (`.github/workflows/update-readme.yml`) は `main` へのpush時と毎日0:17（日本時間）に `scripts/update_readme.py` を実行する。
+3. スクリプトはREADME内のテーマ別表と `data/report-index.json` を生成する。JSONには日付、テーマ名、リポジトリ相対パスが入る。変更がなければ生成物をコミットしない。
+4. フロントエンドは `data/report-index.json` を読み、各レポート本文をドメインルート基準のURLで取得する。日本語テーマ名などを含む各パス要素はURLエンコードする。READMEはGitHub上の案内用で、アプリ起動時には取得しない。
 5. 全本文の取得後、日付順で一覧・左メニューを描画する。
 
 現在の主なパス例:
@@ -77,7 +80,7 @@ Vercel (静的ファイル配信)
 | `consulting-trends/2026-12-28.md` | `/consulting-trends/2026-12-28.md` |
 | `AIモデル比較一覧/2026-12-28.md` | `/AI%E3%83%A2%E3%83%87%E3%83%AB%E6%AF%94%E8%BC%83%E4%B8%80%E8%A6%A7/2026-12-28.md` |
 
-VercelのFramework PresetはOther、Root Directoryはリポジトリ直下、ビルドコマンドなし。`vercel.json` の `outputDirectory` は `.` で、READMEとテーマフォルダを含むリポジトリ直下を配信する。
+VercelのFramework PresetはOther、Root Directoryはリポジトリ直下、ビルドコマンドなし。`vercel.json` の `outputDirectory` は `.` で、リポジトリ直下を配信する。Production URLは `https://ai-topic.vercel.app/`。
 
 ## 5. ラベル保存と同期
 
@@ -118,8 +121,8 @@ VercelのFramework PresetはOther、Root Directoryはリポジトリ直下、ビ
 
 - 新しいテーマを追加するときは、テーマディレクトリと `scripts/update_readme.py` の `THEME_TITLES` を更新する。
 - Markdownの一覧が更新されない場合は、GitHub Actionsの実行結果とREADMEの `theme-index` 範囲を確認する。
-- レポートが読み込めない場合は、Vercelの対象デプロイにファイルが含まれること、Root Directory / Output Directory、Deployment Protectionを確認する。画面のエラーメッセージには失敗したパスとHTTPステータスが表示される。
-- フロントエンドはビルド工程を持たない。GitHubへのpushがVercelデプロイを起動する。
+- レポートが読み込めない場合は、Vercelの対象デプロイにファイルと `data/report-index.json` が含まれること、Root Directory / Output Directory、Deployment Protectionを確認する。画面のエラーメッセージには失敗したパスとHTTPステータスが表示される。
+- フロントエンドはビルド工程を持たない。GitHubの連携ブランチへのpushでVercelがデプロイする。Actionsが一覧を更新した場合は、その生成コミットもデプロイ対象になる。
 
 ## 8. 主な実装ファイル
 
