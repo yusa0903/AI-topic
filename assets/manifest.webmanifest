@@ -1,0 +1,21 @@
+{
+  "name": "Insight — AI情報ライブラリ",
+  "short_name": "Insight",
+  "description": "AI業界のニュースやモデル比較をテーマごとに整理した情報ライブラリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FB",
+  "theme_color": "#7189F4",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
