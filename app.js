@@ -1,0 +1,332 @@
+const README_PATH = "README.md";
+const REPORT_START = "<!-- theme-index:start -->";
+const REPORT_END = "<!-- theme-index:end -->";
+const elements = {
+  featured: document.querySelector("#featured-report"),
+  grid: document.querySelector("#report-grid"),
+  search: document.querySelector("#search-input"),
+  sort: document.querySelector("#sort-select"),
+  resultCount: document.querySelector("#result-count"),
+  reportCount: document.querySelector("#report-count"),
+  sidebarCount: document.querySelector("#sidebar-count"),
+  latestDate: document.querySelector("#latest-date"),
+  empty: document.querySelector("#empty-state"),
+  error: document.querySelector("#load-error"),
+  dialog: document.querySelector("#article-dialog"),
+  dialogTitle: document.querySelector("#dialog-title"),
+  dialogMeta: document.querySelector("#dialog-meta"),
+  dialogContent: document.querySelector("#dialog-content"),
+};
+
+let reports = [];
+let selectedCategory = "all";
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function categoryColor(category) {
+  return category === "AIモデル比較一覧" ? "violet" : "blue";
+}
+
+function categoryLabel(category) {
+  return category === "AIモデル比較一覧" ? "AIモデル比較" : "コンサル業界動向";
+}
+
+function formatDate(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return `${year}年${month}月${day}日`;
+}
+
+function parseIndex(markdown) {
+  const start = markdown.indexOf(REPORT_START);
+  const end = markdown.indexOf(REPORT_END);
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error("README.md のレポート一覧を読み取れませんでした。");
+  }
+
+  let category = "";
+  const parsed = [];
+  const rows = markdown.slice(start + REPORT_START.length, end).split("\n");
+  for (const row of rows) {
+    const heading = row.match(/^###\s+(.+)\s*$/);
+    if (heading) {
+      category = heading[1].trim();
+      continue;
+    }
+
+    const entry = row.match(/^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*\[([^\]]+)\]\(([^)]+)\)\s*\|$/);
+    if (entry && category) {
+      parsed.push({
+        date: entry[1],
+        category,
+        path: entry[3],
+        title: entry[2],
+        content: "",
+        summary: "",
+      });
+    }
+  }
+  return parsed;
+}
+
+async function loadReport(report) {
+  const response = await fetch(report.path);
+  if (!response.ok) {
+    throw new Error(`${report.path} の読み込みに失敗しました (${response.status})`);
+  }
+  report.content = await response.text();
+  report.title = report.content.match(/^#\s+(.+)$/m)?.[1]?.trim() || report.title;
+  report.summary = extractSummary(report.content);
+  return report;
+}
+
+function extractSummary(markdown) {
+  const lines = markdown.split("\n");
+  const firstHeadingIndex = lines.findIndex((line) => /^#\s+/.test(line));
+  for (let index = firstHeadingIndex + 1; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (!line || /^---+$/.test(line)) continue;
+    if (/^#{1,6}\s/.test(line)) continue;
+    if (/^(読み方の注意|このレポートは|この一覧は)/.test(line)) continue;
+    return line
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/^\d+\.\s*/, "")
+      .replace(/[*`_>#]/g, "")
+      .slice(0, 220);
+  }
+  return "このレポートを開いて、内容を確認できます。";
+}
+
+function inlineMarkdown(text) {
+  let output = escapeHtml(text);
+  output = output.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  output = output.replace(/\[([^\]]+)\]\((?!https?:\/\/)([^)\s]+)\)/g, (_match, label, href) => {
+    const safeHref = href.startsWith("#") ? href : "#";
+    return `<a href="${escapeHtml(safeHref)}">${label}</a>`;
+  });
+  output = output.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  output = output.replace(/`([^`]+)`/g, "<code>$1</code>");
+  output = output.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "<em>$1</em>");
+  return output;
+}
+
+function renderMarkdown(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  const html = [];
+  let listType = "";
+  let tableRows = [];
+
+  function closeList() {
+    if (!listType) return;
+    html.push(`</${listType}>`);
+    listType = "";
+  }
+
+  function flushTable() {
+    if (!tableRows.length) return;
+    const rows = tableRows.filter((line) => !/^\|?[\s:|-]+\|?$/.test(line.trim()));
+    if (rows.length) {
+      const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+      const [header, ...body] = rows;
+      html.push("<table><thead><tr>", ...cells(header).map((cell) => `<th>${inlineMarkdown(cell)}</th>`), "</tr></thead><tbody>");
+      for (const row of body) {
+        html.push("<tr>", ...cells(row).map((cell) => `<td>${inlineMarkdown(cell)}</td>`), "</tr>");
+      }
+      html.push("</tbody></table>");
+    }
+    tableRows = [];
+  }
+
+  for (const line of lines) {
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      closeList();
+      tableRows.push(line);
+      continue;
+    }
+    flushTable();
+
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+    if (heading) {
+      closeList();
+      const level = Math.min(heading[1].length, 3);
+      html.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);
+    } else if (ordered || unordered) {
+      const nextType = ordered ? "ol" : "ul";
+      if (listType && listType !== nextType) closeList();
+      if (!listType) {
+        listType = nextType;
+        html.push(`<${listType}>`);
+      }
+      html.push(`<li>${inlineMarkdown((ordered || unordered)[1])}</li>`);
+    } else if (/^\s*>\s?/.test(line)) {
+      closeList();
+      html.push(`<blockquote>${inlineMarkdown(line.replace(/^\s*>\s?/, ""))}</blockquote>`);
+    } else if (/^\s*---+\s*$/.test(line)) {
+      closeList();
+      html.push("<hr>");
+    } else if (line.trim()) {
+      closeList();
+      html.push(`<p>${inlineMarkdown(line.trim())}</p>`);
+    } else {
+      closeList();
+    }
+  }
+  flushTable();
+  closeList();
+  return html.join("");
+}
+
+function reportCard(report, featured = false) {
+  const color = categoryColor(report.category);
+  const date = formatDate(report.date);
+  const summary = escapeHtml(report.summary);
+  if (featured) {
+    return `<button class="featured-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
+      <span class="featured-copy">
+        <span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${escapeHtml(categoryLabel(report.category))}</span>
+        <span class="featured-title" role="heading" aria-level="3">${escapeHtml(report.title)}</span>
+        <span class="featured-summary">${summary}</span>
+        <span class="card-meta"><span>${date}</span><span class="meta-separator"></span><span>レポートを読む　→</span></span>
+      </span>
+      <span class="featured-art" aria-hidden="true"><span class="art-square"></span></span>
+    </button>`;
+  }
+  return `<button class="report-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
+    <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${escapeHtml(categoryLabel(report.category))}</span><span class="card-arrow" aria-hidden="true">↗</span></span>
+    <span class="report-card-title" role="heading" aria-level="3">${escapeHtml(report.title)}</span>
+    <span class="report-card-summary">${summary}</span>
+    <span class="card-meta"><span>${date}</span></span>
+  </button>`;
+}
+
+function visibleReports() {
+  const query = elements.search.value.trim().toLocaleLowerCase();
+  const filtered = reports.filter((report) => {
+    const matchesCategory = selectedCategory === "all" || report.category === selectedCategory;
+    const searchable = `${report.title} ${report.category} ${report.content}`.toLocaleLowerCase();
+    return matchesCategory && (!query || searchable.includes(query));
+  });
+  return filtered.sort((left, right) => elements.sort.value === "oldest"
+    ? left.date.localeCompare(right.date)
+    : right.date.localeCompare(left.date));
+}
+
+function renderReports() {
+  const visible = visibleReports();
+  elements.grid.innerHTML = visible.map((report) => reportCard(report)).join("");
+  elements.resultCount.textContent = `(${visible.length})`;
+  elements.empty.hidden = visible.length > 0;
+  elements.grid.hidden = visible.length === 0;
+}
+
+function setCategory(category) {
+  selectedCategory = category;
+  const allReportsLink = document.querySelector(".all-reports-link");
+  allReportsLink.classList.toggle("is-active", category === "all");
+  if (category === "all") {
+    allReportsLink.setAttribute("aria-current", "page");
+  } else {
+    allReportsLink.removeAttribute("aria-current");
+  }
+  document.querySelectorAll(".filter-chip").forEach((button) => {
+    const selected = button.dataset.filter === category;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  document.querySelectorAll(".topic-link").forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.category === category);
+  });
+  renderReports();
+}
+
+function openReport(path) {
+  const report = reports.find((item) => item.path === path);
+  if (!report) return;
+  elements.dialogTitle.textContent = report.title;
+  elements.dialogMeta.innerHTML = `<span class="tag tag-${categoryColor(report.category)}"><span class="topic-dot dot-${categoryColor(report.category)}"></span>${escapeHtml(categoryLabel(report.category))}</span><span>${formatDate(report.date)}</span>`;
+  elements.dialogContent.innerHTML = renderMarkdown(report.content.replace(/^# .+\r?\n/, ""));
+  elements.dialog.showModal();
+}
+
+async function initialize() {
+  try {
+    const response = await fetch(README_PATH);
+    if (!response.ok) throw new Error(`README.md の読み込みに失敗しました (${response.status})`);
+    const index = parseIndex(await response.text());
+    if (index.length === 0) throw new Error("README.md にレポートが見つかりませんでした。");
+
+    const results = await Promise.allSettled(index.map(loadReport));
+    reports = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    const failures = results.filter((result) => result.status === "rejected");
+    if (reports.length === 0) throw new Error("レポートを読み込めませんでした。");
+
+    reports.sort((left, right) => right.date.localeCompare(left.date));
+    const newest = reports[0];
+    elements.reportCount.textContent = String(reports.length).padStart(2, "0");
+    elements.sidebarCount.textContent = String(reports.length);
+    elements.latestDate.textContent = formatDate(newest.date);
+    elements.featured.innerHTML = reportCard(newest, true);
+    elements.featured.classList.remove("featured-loading");
+    renderReports();
+
+    if (failures.length) {
+      elements.error.hidden = false;
+      elements.error.textContent = `${failures.length}件のレポートを読み込めませんでした。README.md のリンク先を確認してください。`;
+    }
+  } catch (error) {
+    elements.featured.classList.remove("featured-loading");
+    elements.featured.textContent = "レポートを表示できませんでした。";
+    elements.error.hidden = false;
+    elements.error.textContent = error instanceof Error ? error.message : "レポートの読み込みに失敗しました。";
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const reportButton = event.target.closest("[data-report]");
+  if (reportButton) openReport(reportButton.dataset.report);
+
+  const allReportsLink = event.target.closest(".all-reports-link");
+  if (allReportsLink) {
+    elements.search.value = "";
+    setCategory("all");
+  }
+
+  const filter = event.target.closest(".filter-chip");
+  if (filter) setCategory(filter.dataset.filter);
+
+  const topic = event.target.closest(".topic-link");
+  if (topic) setCategory(topic.dataset.category);
+});
+
+elements.search.addEventListener("input", renderReports);
+elements.sort.addEventListener("change", renderReports);
+document.querySelector("#close-dialog").addEventListener("click", () => elements.dialog.close());
+document.querySelector("#view-all").addEventListener("click", () => {
+  document.querySelector("#library-title").scrollIntoView({ behavior: "smooth", block: "start" });
+  elements.search.focus({ preventScroll: true });
+});
+document.querySelector("#clear-filters").addEventListener("click", () => {
+  elements.search.value = "";
+  setCategory("all");
+});
+elements.dialog.addEventListener("click", (event) => {
+  if (event.target === elements.dialog) elements.dialog.close();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "/" && !elements.dialog.open && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    event.preventDefault();
+    elements.search.focus();
+  }
+});
+
+initialize();
