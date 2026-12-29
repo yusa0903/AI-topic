@@ -13,12 +13,16 @@ THEME_TITLES = {
     "AIモデル比較一覧": "AIモデル比較一覧",
 }
 THEME_ORDER = {name: index for index, name in enumerate(THEME_TITLES)}
+IGNORED_DIRS = {"scripts", "supabase"}
 
 
 def build_index(root: Path) -> str:
     sections = []
     theme_dirs = sorted(
-        (path for path in root.iterdir() if path.is_dir() and not path.name.startswith(".")),
+        (
+            path for path in root.iterdir()
+            if path.is_dir() and not path.name.startswith(".") and path.name not in IGNORED_DIRS
+        ),
         key=lambda path: (THEME_ORDER.get(path.name, len(THEME_ORDER)), path.name),
     )
 
