@@ -65,7 +65,7 @@ Vercel (静的ファイル配信)
 ## 4. レポートの登録と読み込み
 
 1. レポートをテーマディレクトリ直下のMarkdownファイルとして追加する。
-2. GitHub Actions (`.github/workflows/update-readme.yml`) が `scripts/update_readme.py` を実行し、README内のテーマ別表と `data/report-index.json` を更新する。
+2. GitHub Actions (`.github/workflows/update-readme.yml`) は `main` へのpush時と毎日0:17（日本時間）に `scripts/update_readme.py` を実行し、README内のテーマ別表と `data/report-index.json` を更新する。
 3. JSON一覧は日付、テーマ名、相対パスを持つ。フロントエンドはJSONを取得してレポートのメタデータを作る。READMEはGitHub上の案内として保持し、アプリの起動時には取得しない。
 4. レポート本文を相対パスで取得する。日本語テーマ名などを含むパスは、各パス要素をURLエンコードする。
 5. 全本文の取得後、日付順で一覧・左メニューを描画する。
