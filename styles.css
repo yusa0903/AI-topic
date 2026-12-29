@@ -68,6 +68,11 @@ a { color: inherit; text-decoration: none; }
 .topic-file-status.is-read { background: #eaf6ef; color: #438765; }
 .topic-file-later { justify-self: start; padding: 2px 5px; border: 0; border-radius: 4px; background: transparent; color: #9a8290; font-size: 9px; cursor: pointer; }
 .topic-file-later:hover, .topic-file-later.is-saved { background: #fff2df; color: #9b6723; }
+.reading-badges { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+.reading-badge { padding: 2px 6px; border-radius: 4px; background: #f1f2f5; color: #777e8e; font-size: 9px; line-height: 1.4; white-space: nowrap; }
+.reading-badge[hidden] { display: none; }
+.reading-badge.is-read { background: #eaf6ef; color: #438765; }
+.reading-badge.is-later { background: #fff2df; color: #9b6723; }
 .topic-dot, .chip-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; }
 .dot-blue { background: #6382f1; }
 .dot-violet { background: #a17ce9; }

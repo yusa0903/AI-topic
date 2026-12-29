@@ -234,13 +234,14 @@ function reportCard(report, featured = false) {
   const query = elements.search.value.trim();
   const title = highlightText(report.title, query);
   const summary = highlightText(query ? searchExcerpt(report, query) : report.summary, query);
+  const readingBadges = readingBadgesHtml(report);
   if (featured) {
     return `<button class="featured-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
       <span class="featured-copy">
         <span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span>
         <span class="featured-title" role="heading" aria-level="3">${title}</span>
         <span class="featured-summary">${summary}</span>
-        <span class="card-meta"><span>${date}</span><span class="meta-separator"></span><span>レポートを読む　→</span></span>
+        <span class="card-meta"><span>${date}</span>${readingBadges}<span class="meta-separator"></span><span>レポートを読む　→</span></span>
       </span>
       <span class="featured-art" aria-hidden="true"><span class="art-square"></span></span>
     </button>`;
@@ -249,8 +250,15 @@ function reportCard(report, featured = false) {
     <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span><span class="card-arrow" aria-hidden="true">↗</span></span>
     <span class="report-card-title" role="heading" aria-level="3">${title}</span>
     <span class="report-card-summary">${summary}</span>
-    <span class="card-meta"><span>${date}</span></span>
+    <span class="card-meta"><span>${date}</span>${readingBadges}</span>
   </button>`;
+}
+
+function readingBadgesHtml(report) {
+  const path = escapeHtml(report.path);
+  const isRead = readReportPaths.has(report.path);
+  const isSavedForLater = readLaterPaths.has(report.path);
+  return `<span class="reading-badges"><span class="reading-badge${isRead ? " is-read" : ""}" data-read-status="${path}">${isRead ? "読了" : "未読"}</span><span class="reading-badge is-later" data-later-status="${path}"${isSavedForLater ? "" : " hidden"}>後で読む</span></span>`;
 }
 
 function visibleReports() {
@@ -321,6 +329,16 @@ function renderTopicFiles() {
 }
 
 function updateTopicFileRow(path) {
+  document.querySelectorAll("[data-read-status]").forEach((badge) => {
+    if (badge.dataset.readStatus !== path) return;
+    const isRead = readReportPaths.has(path);
+    badge.textContent = isRead ? "読了" : "未読";
+    badge.classList.toggle("is-read", isRead);
+  });
+  document.querySelectorAll("[data-later-status]").forEach((badge) => {
+    if (badge.dataset.laterStatus === path) badge.hidden = !readLaterPaths.has(path);
+  });
+
   const row = [...document.querySelectorAll(".topic-file-row")].find((item) => item.dataset.filePath === path);
   if (!row) return;
   const status = row.querySelector(".topic-file-status");
