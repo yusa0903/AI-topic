@@ -1,6 +1,4 @@
-const README_PATH = "README.md";
-const REPORT_START = "<!-- theme-index:start -->";
-const REPORT_END = "<!-- theme-index:end -->";
+const REPORT_INDEX_PATH = "data/report-index.json";
 const READING_STATE_KEY = "insight-library-reading-state";
 const ACTIVE_ACCOUNT_STORAGE_KEY = "insight-library-sync-account";
 const SUPABASE_URL = "https://rccmorfhgkvngywhxjzm.supabase.co";
@@ -223,36 +221,22 @@ function formatDate(date) {
   return `${year}年${month}月${day}日`;
 }
 
-function parseIndex(markdown) {
-  const start = markdown.indexOf(REPORT_START);
-  const end = markdown.indexOf(REPORT_END);
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error("README.md のレポート一覧を読み取れませんでした。");
+function parseIndex(entries) {
+  if (!Array.isArray(entries)) {
+    throw new Error("レポート一覧JSONの形式が正しくありません。");
   }
-
-  let category = "";
-  const parsed = [];
-  const rows = markdown.slice(start + REPORT_START.length, end).split("\n");
-  for (const row of rows) {
-    const heading = row.match(/^###\s+(.+)\s*$/);
-    if (heading) {
-      category = heading[1].trim();
-      continue;
-    }
-
-    const entry = row.match(/^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*\[([^\]]+)\]\(([^)]+)\)\s*\|$/);
-    if (entry && category) {
-      parsed.push({
-        date: entry[1],
-        category,
-        path: entry[3],
-        title: entry[2],
-        content: "",
-        summary: "",
-      });
-    }
-  }
-  return parsed;
+  return entries
+    .filter((entry) => entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
+      && typeof entry.category === "string"
+      && typeof entry.path === "string")
+    .map((entry) => ({
+      date: entry.date,
+      category: entry.category,
+      path: entry.path,
+      title: typeof entry.title === "string" ? entry.title : entry.path,
+      content: "",
+      summary: "",
+    }));
 }
 
 async function loadReport(report) {
@@ -548,10 +532,10 @@ function openReport(path) {
 
 async function initialize() {
   try {
-    const response = await fetch(staticAssetUrl(README_PATH));
-    if (!response.ok) throw new Error(`README.md の読み込みに失敗しました (${response.status})`);
-    const index = parseIndex(await response.text());
-    if (index.length === 0) throw new Error("README.md にレポートが見つかりませんでした。");
+    const response = await fetch(staticAssetUrl(REPORT_INDEX_PATH));
+    if (!response.ok) throw new Error(`レポート一覧JSONの読み込みに失敗しました (${response.status})`);
+    const index = parseIndex(await response.json());
+    if (index.length === 0) throw new Error("レポート一覧に表示できるファイルがありません。");
 
     const results = await Promise.allSettled(index.map(loadReport));
     reports = results.filter((result) => result.status === "fulfilled").map((result) => result.value);

@@ -9,7 +9,8 @@
 ```text
 GitHub repository
   ├─ index.html / styles.css / app.js
-  ├─ README.md (テーマ別レポート一覧)
+  ├─ README.md (GitHub向けテーマ別一覧)
+  ├─ data/report-index.json (アプリ向けテーマ別一覧)
   └─ <topic>/*.md (レポート本文)
           │ Git連携によるデプロイ
           ▼
@@ -26,8 +27,8 @@ Vercel (静的ファイル配信)
 |---|---|---|
 | フロントエンド | 一覧、検索、本文表示、ラベル操作 | `index.html`, `styles.css`, `app.js` |
 | レポート本文 | Markdownファイルの保管 | `consulting-trends/`, `AIモデル比較一覧/` |
-| 一覧データ | 表示対象ファイルとカテゴリの定義 | `README.md` の `theme-index` 範囲 |
-| 一覧生成 | テーマディレクトリからREADMEの表を生成 | `scripts/update_readme.py` |
+| 一覧データ | 表示対象ファイルとカテゴリの定義 | `data/report-index.json` |
+| 一覧生成 | テーマディレクトリからJSON一覧とREADMEの表を生成 | `scripts/update_readme.py` |
 | 静的ホスト | Gitの内容を配信 | Vercel、`vercel.json` |
 | 認証・同期 | メールリンク認証、ユーザー別ラベル | Supabase Auth、`public.report_labels` |
 
@@ -64,8 +65,8 @@ Vercel (静的ファイル配信)
 ## 4. レポートの登録と読み込み
 
 1. レポートをテーマディレクトリ直下のMarkdownファイルとして追加する。
-2. GitHub Actions (`.github/workflows/update-readme.yml`) が `scripts/update_readme.py` を実行し、README内のテーマ別表を更新する。
-3. READMEの各表は日付と相対パスを持つ。フロントエンドはマーカー間の表を解析し、レポートのメタデータを作る。
+2. GitHub Actions (`.github/workflows/update-readme.yml`) が `scripts/update_readme.py` を実行し、README内のテーマ別表と `data/report-index.json` を更新する。
+3. JSON一覧は日付、テーマ名、相対パスを持つ。フロントエンドはJSONを取得してレポートのメタデータを作る。READMEはGitHub上の案内として保持し、アプリの起動時には取得しない。
 4. レポート本文を相対パスで取得する。日本語テーマ名などを含むパスは、各パス要素をURLエンコードする。
 5. 全本文の取得後、日付順で一覧・左メニューを描画する。
 
@@ -126,8 +127,9 @@ VercelのFramework PresetはOther、Root Directoryはリポジトリ直下、ビ
 |---|---|
 | `index.html` | 画面構造、入力欄、ダイアログ |
 | `styles.css` | レイアウト、テーマ、レスポンシブ表示 |
-| `app.js` | README解析、Markdown取得・描画、検索、ラベル、認証・同期 |
-| `README.md` | レポート一覧。テーマ索引は自動生成範囲 |
-| `scripts/update_readme.py` | テーマフォルダからREADME索引を生成 |
+| `app.js` | JSON一覧解析、Markdown取得・描画、検索、ラベル、認証・同期 |
+| `README.md` | GitHub向けレポート一覧。テーマ索引は自動生成範囲 |
+| `data/report-index.json` | アプリが読むテーマ・日付・相対パス |
+| `scripts/update_readme.py` | テーマフォルダからREADME索引とアプリ用JSONを生成 |
 | `supabase/schema.sql` | ラベルテーブル、権限、RLSポリシー |
 | `vercel.json` | 静的配信の出力ディレクトリ |
