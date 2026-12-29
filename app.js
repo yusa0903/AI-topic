@@ -50,7 +50,8 @@ function canonicalReportPath(path) {
 }
 
 function staticAssetUrl(path) {
-  return path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+  const encodedPath = path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+  return new URL(`/${encodedPath}`, window.location.origin).href;
 }
 
 try {
