@@ -345,8 +345,8 @@ function renderTopicFiles() {
       laterButton.setAttribute("aria-pressed", String(isSavedForLater));
       laterButton.classList.toggle("is-saved", isSavedForLater);
 
-      main.append(openButton, status);
-      row.append(main, laterButton);
+      main.append(openButton, status, laterButton);
+      row.append(main);
       list.append(row);
     });
     topic.insertAdjacentElement("afterend", list);
