@@ -51,6 +51,10 @@ function canonicalReportPath(path) {
   );
 }
 
+function staticAssetUrl(path) {
+  return path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+}
+
 try {
   const savedReadingState = JSON.parse(localStorage.getItem(READING_STATE_KEY) || "{}");
   if (Array.isArray(savedReadingState.read)) savedReadingState.read.forEach((path) => {
@@ -252,7 +256,7 @@ function parseIndex(markdown) {
 }
 
 async function loadReport(report) {
-  const response = await fetch(report.path);
+  const response = await fetch(staticAssetUrl(report.path));
   if (!response.ok) {
     throw new Error(`${report.path} の読み込みに失敗しました (${response.status})`);
   }
@@ -544,7 +548,7 @@ function openReport(path) {
 
 async function initialize() {
   try {
-    const response = await fetch(README_PATH);
+    const response = await fetch(staticAssetUrl(README_PATH));
     if (!response.ok) throw new Error(`README.md の読み込みに失敗しました (${response.status})`);
     const index = parseIndex(await response.text());
     if (index.length === 0) throw new Error("README.md にレポートが見つかりませんでした。");
