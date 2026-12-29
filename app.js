@@ -361,6 +361,13 @@ elements.sidebarToggle.addEventListener("click", () => {
   elements.sidebarToggle.title = collapsed ? "サイドバーを展開" : "サイドバーを折りたたむ";
   elements.sidebarToggle.querySelector("span").textContent = collapsed ? "›" : "‹";
 });
+if (window.matchMedia("(max-width: 760px)").matches) {
+  document.querySelector(".app-shell").classList.add("sidebar-collapsed");
+  elements.sidebarToggle.setAttribute("aria-expanded", "false");
+  elements.sidebarToggle.setAttribute("aria-label", "サイドバーを展開");
+  elements.sidebarToggle.title = "サイドバーを展開";
+  elements.sidebarToggle.querySelector("span").textContent = "›";
+}
 document.querySelector("#view-all").addEventListener("click", () => {
   document.querySelector("#library-title").scrollIntoView({ behavior: "smooth", block: "start" });
   elements.search.focus({ preventScroll: true });

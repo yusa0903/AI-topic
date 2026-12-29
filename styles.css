@@ -226,9 +226,14 @@ h1, h2, h3, p { margin-top: 0; }
   .search-box { flex-basis: 100%; }
 }
 @media (max-width: 760px) {
-  .sidebar { position: static; width: auto; height: auto; padding: 13px 18px; border-right: 0; border-bottom: 1px solid #eceef3; }
+  .sidebar { position: sticky; top: 0; z-index: 3; width: auto; height: auto; min-height: 54px; padding: 13px 18px; border-right: 0; border-bottom: 1px solid #eceef3; }
   .brand { padding: 0 3px; }
   .sidebar-label, .side-nav, .sidebar-bottom { display: none; }
+  .app-shell:not(.sidebar-collapsed) .sidebar-label { display: block; margin: 18px 10px 8px; }
+  .app-shell:not(.sidebar-collapsed) .side-nav { display: grid; }
+  .app-shell:not(.sidebar-collapsed) .topic-nav { max-height: 40vh; overflow-y: auto; }
+  .app-shell.sidebar-collapsed .sidebar { width: auto; padding: 13px 18px; }
+  .app-shell.sidebar-collapsed .sidebar-toggle { top: 13px; right: 15px; transform: none; }
   .main-content { margin-left: 0; }
   .app-shell.sidebar-collapsed .main-content { margin-left: 0; }
   .topbar { height: 49px; padding: 0 19px; }
