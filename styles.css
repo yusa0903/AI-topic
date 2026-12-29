@@ -190,6 +190,12 @@ h1, h2, h3, p { margin-top: 0; }
 .article-content hr { margin: 25px 0; border: 0; border-top: 1px solid #eceef3; }
 .article-content code { padding: 2px 5px; border-radius: 4px; background: #f1f2f6; font-size: .9em; }
 
+.app-shell.is-searching .welcome-row,
+.app-shell.is-searching .stats-row,
+.app-shell.is-searching .latest-section { display: none; }
+.app-shell.is-searching .library-section { margin-top: 0; }
+.search-hit { padding: 0 .08em; border-radius: 2px; color: inherit; background: repeating-linear-gradient(135deg, #fff2a8 0 3px, #fff9d9 3px 6px); }
+
 @media (min-width: 1500px) {
   .content-wrap { padding-right: 66px; padding-left: 66px; }
 }

@@ -118,6 +118,25 @@ function inlineMarkdown(text) {
   return output;
 }
 
+function highlightText(text, query) {
+  if (!query) return escapeHtml(text);
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const matcher = new RegExp(`(${escapedQuery})`, "giu");
+  const normalizedQuery = query.toLocaleLowerCase();
+  return text.split(matcher).map((part) => part.toLocaleLowerCase() === normalizedQuery
+    ? `<mark class="search-hit">${escapeHtml(part)}</mark>`
+    : escapeHtml(part)).join("");
+}
+
+function searchExcerpt(report, query) {
+  const source = report.content.replace(/^#\s+.+\r?\n/, "").replace(/[*_`>#|\[\]()]/g, " ").replace(/\s+/g, " ").trim();
+  const index = source.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  if (index === -1) return report.summary;
+  const start = Math.max(0, index - 75);
+  const end = Math.min(source.length, index + query.length + 125);
+  return `${start > 0 ? "…" : ""}${source.slice(start, end)}${end < source.length ? "…" : ""}`;
+}
+
 function renderMarkdown(markdown) {
   const lines = markdown.split(/\r?\n/);
   const html = [];
@@ -189,12 +208,14 @@ function renderMarkdown(markdown) {
 function reportCard(report, featured = false) {
   const color = categoryColor(report.category);
   const date = formatDate(report.date);
-  const summary = escapeHtml(report.summary);
+  const query = elements.search.value.trim();
+  const title = highlightText(report.title, query);
+  const summary = highlightText(query ? searchExcerpt(report, query) : report.summary, query);
   if (featured) {
     return `<button class="featured-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
       <span class="featured-copy">
-        <span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${escapeHtml(categoryLabel(report.category))}</span>
-        <span class="featured-title" role="heading" aria-level="3">${escapeHtml(report.title)}</span>
+        <span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span>
+        <span class="featured-title" role="heading" aria-level="3">${title}</span>
         <span class="featured-summary">${summary}</span>
         <span class="card-meta"><span>${date}</span><span class="meta-separator"></span><span>レポートを読む　→</span></span>
       </span>
@@ -202,8 +223,8 @@ function reportCard(report, featured = false) {
     </button>`;
   }
   return `<button class="report-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
-    <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${escapeHtml(categoryLabel(report.category))}</span><span class="card-arrow" aria-hidden="true">↗</span></span>
-    <span class="report-card-title" role="heading" aria-level="3">${escapeHtml(report.title)}</span>
+    <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span><span class="card-arrow" aria-hidden="true">↗</span></span>
+    <span class="report-card-title" role="heading" aria-level="3">${title}</span>
     <span class="report-card-summary">${summary}</span>
     <span class="card-meta"><span>${date}</span></span>
   </button>`;
@@ -222,6 +243,8 @@ function visibleReports() {
 }
 
 function renderReports() {
+  const searching = Boolean(elements.search.value.trim());
+  document.querySelector(".app-shell").classList.toggle("is-searching", searching);
   const visible = visibleReports();
   elements.grid.innerHTML = visible.map((report) => reportCard(report)).join("");
   elements.resultCount.textContent = `(${visible.length})`;
