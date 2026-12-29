@@ -7,6 +7,7 @@ const elements = {
   grid: document.querySelector("#report-grid"),
   search: document.querySelector("#search-input"),
   sort: document.querySelector("#sort-select"),
+  labelFilter: document.querySelector("#label-filter"),
   resultCount: document.querySelector("#result-count"),
   reportCount: document.querySelector("#report-count"),
   sidebarCount: document.querySelector("#sidebar-count"),
@@ -265,8 +266,12 @@ function visibleReports() {
   const query = elements.search.value.trim().toLocaleLowerCase();
   const filtered = reports.filter((report) => {
     const matchesCategory = selectedCategory === "all" || report.category === selectedCategory;
+    const matchesLabel = elements.labelFilter.value === "all"
+      || (elements.labelFilter.value === "later" && readLaterPaths.has(report.path))
+      || (elements.labelFilter.value === "read" && readReportPaths.has(report.path))
+      || (elements.labelFilter.value === "unread" && !readReportPaths.has(report.path));
     const searchable = `${report.title} ${report.category} ${report.content}`.toLocaleLowerCase();
-    return matchesCategory && (!query || searchable.includes(query));
+    return matchesCategory && matchesLabel && (!query || searchable.includes(query));
   });
   return filtered.sort((left, right) => elements.sort.value === "oldest"
     ? left.date.localeCompare(right.date)
@@ -380,8 +385,9 @@ function openReport(path) {
   readReportPaths.add(path);
   saveReadingState();
   updateTopicFileRow(path);
+  renderReports();
   elements.dialogTitle.textContent = report.title;
-  elements.dialogMeta.innerHTML = `<span class="tag tag-${categoryColor(report.category)}"><span class="topic-dot dot-${categoryColor(report.category)}"></span>${escapeHtml(categoryLabel(report.category))}</span><span>${formatDate(report.date)}</span>`;
+  elements.dialogMeta.innerHTML = `<span class="tag tag-${categoryColor(report.category)}"><span class="topic-dot dot-${categoryColor(report.category)}"></span>${escapeHtml(categoryLabel(report.category))}</span><span>${formatDate(report.date)}</span>${readingBadgesHtml(report)}`;
   elements.dialogContent.innerHTML = renderMarkdown(report.content.replace(/^# .+\r?\n/, ""));
   elements.dialog.showModal();
 }
@@ -428,6 +434,7 @@ document.addEventListener("click", (event) => {
     else readLaterPaths.add(path);
     saveReadingState();
     updateTopicFileRow(path);
+    renderReports();
     return;
   }
 
@@ -437,6 +444,7 @@ document.addEventListener("click", (event) => {
   const allReportsLink = event.target.closest(".all-reports-link");
   if (allReportsLink) {
     elements.search.value = "";
+    elements.labelFilter.value = "all";
     setCategory("all");
   }
 
@@ -458,6 +466,7 @@ document.addEventListener("click", (event) => {
 
 elements.search.addEventListener("input", renderReports);
 elements.sort.addEventListener("change", renderReports);
+elements.labelFilter.addEventListener("change", renderReports);
 document.querySelector("#close-dialog").addEventListener("click", () => elements.dialog.close());
 elements.sidebarToggle.addEventListener("click", () => {
   const collapsed = document.querySelector(".app-shell").classList.toggle("sidebar-collapsed");
@@ -479,6 +488,7 @@ document.querySelector("#view-all").addEventListener("click", () => {
 });
 document.querySelector("#clear-filters").addEventListener("click", () => {
   elements.search.value = "";
+  elements.labelFilter.value = "all";
   setCategory("all");
 });
 elements.dialog.addEventListener("click", (event) => {

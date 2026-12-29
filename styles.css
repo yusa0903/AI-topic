@@ -174,6 +174,7 @@ h1, h2, h3, p { margin-top: 0; }
 .chip-dot { width: 6px; height: 6px; }
 .sort-select { position: relative; display: flex; height: 34px; align-items: center; padding-left: 9px; border: 1px solid #e7e9ef; border-radius: 6px; background: #fff; }
 .sort-select select { width: 82px; height: 100%; appearance: none; border: 0; outline: 0; background: transparent; color: #757c8b; font-size: 10px; cursor: pointer; }
+.label-filter select { width: 118px; }
 .sort-select svg { position: absolute; right: 7px; width: 12px; height: 12px; fill: none; stroke: #969cab; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; pointer-events: none; }
 .report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .report-card { display: flex; min-height: 166px; flex-direction: column; padding: 16px 17px 14px; border: 1px solid #e9ebf1; border-radius: 9px; background: #fff; color: inherit; text-align: left; cursor: pointer; transition: border-color .2s, transform .2s, box-shadow .2s; }
@@ -274,8 +275,10 @@ h1, h2, h3, p { margin-top: 0; }
   .toolbar { gap: 7px; }
   .search-box { flex-basis: 100%; }
   .filter-group { flex: 1; gap: 0; }
+  .label-filter { flex: 1; min-width: 0; }
   .filter-chip { padding: 0 7px; font-size: 9px; }
   .sort-select select { width: 73px; }
+  .label-filter select { width: 100%; }
   .report-grid { grid-template-columns: 1fr; gap: 9px; }
   .report-card { min-height: 154px; }
   .page-footer { gap: 12px; font-size: 8px; }

@@ -118,6 +118,16 @@
                 <button class="filter-chip" type="button" data-filter="コンサル業界動向" aria-pressed="false"><span class="chip-dot dot-blue"></span>業界動向</button>
                 <button class="filter-chip" type="button" data-filter="AIモデル比較一覧" aria-pressed="false"><span class="chip-dot dot-violet"></span>モデル比較</button>
               </div>
+              <label class="sort-select label-filter">
+                <span class="sr-only">ラベルで絞り込み</span>
+                <select id="label-filter" aria-label="ラベルで絞り込み">
+                  <option value="all">すべてのラベル</option>
+                  <option value="later">後で読む</option>
+                  <option value="unread">未読</option>
+                  <option value="read">読了</option>
+                </select>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+              </label>
               <label class="sort-select">
                 <span class="sr-only">並び順</span>
                 <select id="sort-select"><option value="newest">新しい順</option><option value="oldest">古い順</option></select>
