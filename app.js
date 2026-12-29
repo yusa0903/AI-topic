@@ -570,7 +570,10 @@ async function initialize() {
 
     if (failures.length) {
       elements.error.hidden = false;
-      elements.error.textContent = `${failures.length}件のレポートを読み込めませんでした。README.md のリンク先を確認してください。`;
+      const failureDetails = failures
+        .map(({ reason }) => reason instanceof Error ? reason.message : String(reason))
+        .join(" / ");
+      elements.error.textContent = `${failures.length}件のレポートを読み込めませんでした: ${failureDetails}`;
     }
   } catch (error) {
     elements.featured.classList.remove("featured-loading");
