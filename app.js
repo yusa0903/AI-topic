@@ -254,9 +254,12 @@ function renderReports() {
 }
 
 function renderTopicFiles() {
-  document.querySelectorAll(".topic-link").forEach((topic) => {
+  document.querySelectorAll(".topic-link").forEach((topic, index) => {
     const list = document.createElement("div");
     list.className = "topic-file-list";
+    list.id = `topic-files-${index}`;
+    topic.setAttribute("aria-controls", list.id);
+    topic.setAttribute("aria-expanded", "true");
     list.setAttribute("aria-label", `${categoryLabel(topic.dataset.category)}のレポート`);
     reports.filter((report) => report.category === topic.dataset.category).forEach((report) => {
       const button = document.createElement("button");
@@ -348,7 +351,13 @@ document.addEventListener("click", (event) => {
   if (filter) setCategory(filter.dataset.filter);
 
   const topic = event.target.closest(".topic-link");
-  if (topic) setCategory(topic.dataset.category);
+  if (topic) {
+    setCategory(topic.dataset.category);
+    const list = document.getElementById(topic.getAttribute("aria-controls"));
+    const expanded = topic.getAttribute("aria-expanded") === "true";
+    topic.setAttribute("aria-expanded", String(!expanded));
+    list.hidden = expanded;
+  }
 });
 
 elements.search.addEventListener("input", renderReports);
