@@ -69,7 +69,7 @@ Vercel (静的ファイル配信)
 
 1. `consulting-trends/` または `AIモデル比較一覧/` 内にMarkdownを追加する。サブフォルダも検索対象。アプリ一覧に載せるにはファイル名に `YYYY-MM-DD` 形式の日付が必要。
 2. VercelはGit連携によるデプロイ時に、`vercel.json` のBuild Commandから `scripts/update_readme.py` を実行する。
-3. スクリプトはREADME内のテーマ別表と `data/report-index.json` を生成する。JSONには日付、テーマ名、リポジトリ相対パスが入る。生成物はデプロイ成果物に含まれるが、GitHubリポジトリへ自動コミットされない。そのためGitHub上のREADME一覧は最新のコミット時点のスナップショットとなる。
+3. スクリプトはREADME内の各テーマについて日付の新しいファイルを最大3件表示し、残りを確認できるテーマフォルダーへのリンクを付ける。同時に、アプリ用 `data/report-index.json` には日付付きファイルを全件出力する。生成物はデプロイ成果物に含まれるが、GitHubリポジトリへ自動コミットされない。そのためGitHub上のREADME一覧は最新のコミット時点のスナップショットとなる。
 4. フロントエンドは `data/report-index.json` を読み、各レポート本文をドメインルート基準のURLで取得する。日本語テーマ名などを含む各パス要素はURLエンコードする。READMEはGitHub上の案内用で、アプリ起動時には取得しない。
 5. 全本文の取得後、日付順で一覧・左メニューを描画する。
 
@@ -131,7 +131,7 @@ VercelのFramework PresetはOther、Root Directoryはリポジトリ直下。`ve
 | `index.html` | 画面構造、入力欄、ダイアログ |
 | `styles.css` | レイアウト、テーマ、レスポンシブ表示 |
 | `app.js` | JSON一覧解析、Markdown取得・描画、検索、ラベル、認証・同期 |
-| `README.md` | GitHub向けレポート一覧。テーマ索引は自動生成範囲 |
+| `README.md` | GitHub向けレポート一覧。各テーマの最新3件とテーマフォルダーへのリンクを自動生成 |
 | `data/report-index.json` | Vercelビルド時に生成され、アプリが読むテーマ・日付・相対パス |
 | `scripts/update_readme.py` | テーマフォルダからREADME索引とアプリ用JSONを生成 |
 | `supabase/schema.sql` | ラベルテーブル、権限、RLSポリシー |

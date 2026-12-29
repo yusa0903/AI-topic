@@ -20,15 +20,18 @@ AIが産業や仕事に与える影響を、ニュースの整理とモデル性
 
 | 日付 | ファイル |
 |---|---|
-| 2026-12-14 | [consulting-trends/2026-12-14.md](consulting-trends/2026-12-14.md) |
-| 2026-12-21 | [consulting-trends/2026-12-21.md](consulting-trends/2026-12-21.md) |
-| 2026-12-22 | [consulting-trends/2026-12-22.md](consulting-trends/2026-12-22.md) |
 | 2026-12-28 | [consulting-trends/2026-12-28.md](consulting-trends/2026-12-28.md) |
+| 2026-12-22 | [consulting-trends/2026-12-22.md](consulting-trends/2026-12-22.md) |
+| 2026-12-21 | [consulting-trends/2026-12-21.md](consulting-trends/2026-12-21.md) |
+
+その他のファイル: [consulting-trends/](consulting-trends/)
 
 ### AIモデル比較一覧
 
 | 日付 | ファイル |
 |---|---|
-| 2026-12-21 | [AIモデル比較一覧/2026-12-21.md](AIモデル比較一覧/2026-12-21.md) |
 | 2026-12-28 | [AIモデル比較一覧/2026-12-28.md](AIモデル比較一覧/2026-12-28.md) |
+| 2026-12-21 | [AIモデル比較一覧/2026-12-21.md](AIモデル比較一覧/2026-12-21.md) |
+
+その他のファイル: [AIモデル比較一覧/](AIモデル比較一覧/)
 <!-- theme-index:end -->

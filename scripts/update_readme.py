@@ -33,14 +33,24 @@ def build_index(root: Path) -> str:
             continue
 
         title = THEME_TITLES.get(theme_dir.name, theme_dir.name)
-        rows = ["| 日付 | ファイル |", "|---|---|"]
+        dated_files = []
         for path in files:
-            relative_path = path.relative_to(root).as_posix()
             match = DATE_PATTERN.search(path.stem)
-            date = match.group(0) if match else "—"
-            rows.append(f"| {date} | [{relative_path}]({relative_path}) |")
+            if match:
+                dated_files.append((match.group(0), path))
 
-        sections.extend([f"### {title}", "", *rows, ""])
+        dated_files.sort(key=lambda item: item[1].relative_to(root).as_posix())
+        dated_files.sort(key=lambda item: item[0], reverse=True)
+
+        section = [f"### {title}", ""]
+        if dated_files:
+            rows = ["| 日付 | ファイル |", "|---|---|"]
+            for date, path in dated_files[:3]:
+                relative_path = path.relative_to(root).as_posix()
+                rows.append(f"| {date} | [{relative_path}]({relative_path}) |")
+            section.extend([*rows, ""])
+        section.extend([f"その他のファイル: [{theme_dir.name}/]({theme_dir.name}/)", ""])
+        sections.extend(section)
 
     return "\n".join(sections).rstrip()
 
