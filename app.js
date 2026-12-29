@@ -25,11 +25,28 @@ let reports = [];
 let selectedCategory = "all";
 const readReportPaths = new Set();
 const readLaterPaths = new Set();
+let readingStateMigrated = false;
+
+function canonicalReportPath(path) {
+  if (typeof path !== "string") return "";
+  return path.replace(
+    /^(AIモデル比較一覧\/)AIモデル比較一覧_(\d{4}-\d{2}-\d{2})\.md$/,
+    "$1$2.md",
+  );
+}
 
 try {
   const savedReadingState = JSON.parse(localStorage.getItem(READING_STATE_KEY) || "{}");
-  if (Array.isArray(savedReadingState.read)) savedReadingState.read.forEach((path) => readReportPaths.add(path));
-  if (Array.isArray(savedReadingState.later)) savedReadingState.later.forEach((path) => readLaterPaths.add(path));
+  if (Array.isArray(savedReadingState.read)) savedReadingState.read.forEach((path) => {
+    const canonicalPath = canonicalReportPath(path);
+    if (canonicalPath !== path) readingStateMigrated = true;
+    if (canonicalPath) readReportPaths.add(canonicalPath);
+  });
+  if (Array.isArray(savedReadingState.later)) savedReadingState.later.forEach((path) => {
+    const canonicalPath = canonicalReportPath(path);
+    if (canonicalPath !== path) readingStateMigrated = true;
+    if (canonicalPath) readLaterPaths.add(canonicalPath);
+  });
 } catch {
   // Keep the library usable if browser storage is unavailable or invalid.
 }
@@ -44,6 +61,8 @@ function saveReadingState() {
     // Reading and browsing remain available when browser storage is blocked.
   }
 }
+
+if (readingStateMigrated) saveReadingState();
 
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -248,10 +267,10 @@ function reportCard(report, featured = false) {
     </button>`;
   }
   return `<button class="report-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
-    <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span><span class="card-arrow" aria-hidden="true">↗</span></span>
+    <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span>${readingBadges}<span class="card-arrow" aria-hidden="true">↗</span></span>
     <span class="report-card-title" role="heading" aria-level="3">${title}</span>
     <span class="report-card-summary">${summary}</span>
-    <span class="card-meta"><span>${date}</span>${readingBadges}</span>
+    <span class="card-meta"><span>${date}</span></span>
   </button>`;
 }
 
@@ -286,6 +305,7 @@ function renderReports() {
   elements.resultCount.textContent = `(${visible.length})`;
   elements.empty.hidden = visible.length > 0;
   elements.grid.hidden = visible.length === 0;
+  elements.grid.setAttribute("aria-label", `${visible.length}件のレポート`);
 }
 
 function renderTopicFiles() {
