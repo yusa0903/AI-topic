@@ -353,10 +353,13 @@ document.addEventListener("click", (event) => {
   const topic = event.target.closest(".topic-link");
   if (topic) {
     setCategory(topic.dataset.category);
-    const list = document.getElementById(topic.getAttribute("aria-controls"));
-    const expanded = topic.getAttribute("aria-expanded") === "true";
-    topic.setAttribute("aria-expanded", String(!expanded));
-    list.hidden = expanded;
+    const listId = topic.getAttribute("aria-controls");
+    const list = listId ? document.getElementById(listId) : null;
+    if (list) {
+      const expanded = topic.getAttribute("aria-expanded") === "true";
+      topic.setAttribute("aria-expanded", String(!expanded));
+      list.hidden = expanded;
+    }
   }
 });
 
