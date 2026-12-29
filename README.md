@@ -9,7 +9,7 @@ AIが産業や仕事に与える影響を、ニュースの整理とモデル性
 
 ## Webアプリ
 
-フロントエンドはVercelで配信し、ログインはSupabaseで行います。画面・データ構造・配信方式は[設計書](DESIGN.md)を参照してください。
+フロントエンドはVercelで配信し、ログインはSupabaseで行います。画面・データ構造は[設計書](docs/DESIGN.md)、配信手順は[Vercelガイド](docs/VERCEL_DEPLOYMENT.md)を参照してください。
 
 ## テーマ別ファイル・更新履歴
 

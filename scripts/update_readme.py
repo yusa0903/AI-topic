@@ -14,7 +14,7 @@ THEME_TITLES = {
     "AIモデル比較一覧": "AIモデル比較一覧",
 }
 THEME_ORDER = {name: index for index, name in enumerate(THEME_TITLES)}
-IGNORED_DIRS = {"data", "scripts", "supabase"}
+IGNORED_DIRS = {"data", "docs", "scripts", "supabase"}
 
 
 def build_index(root: Path) -> str:
