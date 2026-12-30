@@ -32,18 +32,14 @@
           </a>
         </nav>
 
-        <div class="sidebar-label topic-label">TOPICS</div>
-        <nav class="side-nav topic-nav" aria-label="テーマ">
-          <button class="nav-link topic-link" type="button" data-category="コンサル業界動向">
-            <span class="topic-dot dot-blue"></span><span>コンサル業界動向</span>
+        <div class="topic-heading-row">
+          <div class="sidebar-label topic-label">TOPICS</div>
+          <button class="topic-refresh" id="topic-refresh" type="button" aria-label="テーマとレポートを更新" title="テーマとレポートを更新">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
           </button>
-          <button class="nav-link topic-link" type="button" data-category="AIモデル比較一覧">
-            <span class="topic-dot dot-violet"></span><span>AIモデル比較一覧</span>
-          </button>
-          <button class="nav-link topic-link" type="button" data-category="X Trends Digest">
-            <span class="topic-dot dot-blue"></span><span>X Trends Digest</span>
-          </button>
-        </nav>
+        </div>
+        <p class="sr-only" id="topic-refresh-status" role="status" aria-live="polite"></p>
+        <nav class="side-nav topic-nav" id="topic-nav" aria-label="テーマ"></nav>
 
         <div class="sidebar-bottom">
           <div class="sidebar-note">
@@ -126,12 +122,7 @@
                 <input id="search-input" type="search" placeholder="キーワードで検索…" autocomplete="off">
                 <kbd>/</kbd>
               </label>
-              <div class="filter-group" role="group" aria-label="テーマで絞り込み">
-                <button class="filter-chip is-selected" type="button" data-filter="all" aria-pressed="true">すべて</button>
-                <button class="filter-chip" type="button" data-filter="コンサル業界動向" aria-pressed="false"><span class="chip-dot dot-blue"></span>業界動向</button>
-                <button class="filter-chip" type="button" data-filter="AIモデル比較一覧" aria-pressed="false"><span class="chip-dot dot-violet"></span>モデル比較</button>
-                <button class="filter-chip" type="button" data-filter="X Trends Digest" aria-pressed="false"><span class="chip-dot dot-blue"></span>X Trends Digest</button>
-              </div>
+              <div class="filter-group" id="topic-filters" role="group" aria-label="テーマで絞り込み"></div>
               <label class="sort-select label-filter">
                 <span class="sr-only">ラベルで絞り込み</span>
                 <select id="label-filter" aria-label="ラベルで絞り込み">

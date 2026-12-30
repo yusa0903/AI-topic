@@ -16,6 +16,10 @@ const elements = {
   reportCount: document.querySelector("#report-count"),
   sidebarCount: document.querySelector("#sidebar-count"),
   sidebarToggle: document.querySelector("#sidebar-toggle"),
+  topicNav: document.querySelector("#topic-nav"),
+  topicFilters: document.querySelector("#topic-filters"),
+  topicRefresh: document.querySelector("#topic-refresh"),
+  topicRefreshStatus: document.querySelector("#topic-refresh-status"),
   latestDate: document.querySelector("#latest-date"),
   empty: document.querySelector("#empty-state"),
   error: document.querySelector("#load-error"),
@@ -242,8 +246,10 @@ function parseIndex(entries) {
     }));
 }
 
-async function loadReport(report) {
-  const response = await fetch(staticAssetUrl(report.path));
+async function loadReport(report, refreshToken = "") {
+  const reportUrl = new URL(staticAssetUrl(report.path));
+  if (refreshToken) reportUrl.searchParams.set("refresh", refreshToken);
+  const response = await fetch(reportUrl, { cache: refreshToken ? "reload" : "default" });
   if (!response.ok) {
     throw new Error(`${report.path} の読み込みに失敗しました (${response.status})`);
   }
@@ -432,13 +438,31 @@ function renderReports() {
 }
 
 function renderTopicFiles() {
-  document.querySelectorAll(".topic-link").forEach((topic, index) => {
+  const expandedByCategory = new Map(
+    [...elements.topicNav.querySelectorAll(".topic-link")].map((topic) => [
+      topic.dataset.category,
+      topic.getAttribute("aria-expanded") !== "false",
+    ]),
+  );
+  elements.topicNav.replaceChildren();
+  topicCategories().forEach((category, index) => {
+    const topic = document.createElement("button");
+    topic.className = "nav-link topic-link";
+    topic.type = "button";
+    topic.dataset.category = category;
+    topic.setAttribute("aria-expanded", String(expandedByCategory.get(category) ?? true));
+    const dot = document.createElement("span");
+    dot.className = `topic-dot dot-${categoryColor(category)}`;
+    const label = document.createElement("span");
+    label.textContent = categoryLabel(category);
+    topic.append(dot, label);
+
     const list = document.createElement("div");
     list.className = "topic-file-list";
     list.id = `topic-files-${index}`;
     topic.setAttribute("aria-controls", list.id);
-    topic.setAttribute("aria-expanded", "true");
     list.setAttribute("aria-label", `${categoryLabel(topic.dataset.category)}のレポート`);
+    list.hidden = topic.getAttribute("aria-expanded") === "false";
     reports.filter((report) => report.category === topic.dataset.category).forEach((report) => {
       const row = document.createElement("div");
       row.className = "topic-file-row";
@@ -469,7 +493,45 @@ function renderTopicFiles() {
       row.append(openButton, status, laterButton);
       list.append(row);
     });
-    topic.insertAdjacentElement("afterend", list);
+    elements.topicNav.append(topic, list);
+  });
+}
+
+function topicCategories() {
+  const preferredOrder = ["コンサル業界動向", "AIモデル比較一覧", "X Trends Digest"];
+  return [...new Set(reports.map((report) => report.category))].sort((left, right) => {
+    const leftIndex = preferredOrder.indexOf(left);
+    const rightIndex = preferredOrder.indexOf(right);
+    if (leftIndex !== -1 || rightIndex !== -1) {
+      return (leftIndex === -1 ? preferredOrder.length : leftIndex)
+        - (rightIndex === -1 ? preferredOrder.length : rightIndex);
+    }
+    return left.localeCompare(right, "ja");
+  });
+}
+
+function renderTopicFilters() {
+  elements.topicFilters.replaceChildren();
+  const all = document.createElement("button");
+  all.className = "filter-chip";
+  all.type = "button";
+  all.dataset.filter = "all";
+  all.textContent = "すべて";
+  elements.topicFilters.append(all);
+  for (const category of topicCategories()) {
+    const button = document.createElement("button");
+    button.className = "filter-chip";
+    button.type = "button";
+    button.dataset.filter = category;
+    const dot = document.createElement("span");
+    dot.className = `chip-dot dot-${categoryColor(category)}`;
+    button.append(dot, document.createTextNode(categoryLabel(category)));
+    elements.topicFilters.append(button);
+  }
+  elements.topicFilters.querySelectorAll(".filter-chip").forEach((button) => {
+    const selected = button.dataset.filter === selectedCategory;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
   });
 }
 
@@ -533,20 +595,38 @@ function openReport(path) {
   elements.dialog.showModal();
 }
 
-async function initialize() {
+async function loadLibrary(refresh = false) {
+  elements.topicRefresh.disabled = true;
+  elements.topicRefresh.classList.toggle("is-loading", true);
+  elements.topicRefresh.setAttribute("aria-busy", "true");
+  elements.topicRefreshStatus.textContent = refresh ? "テーマとレポートを更新しています。" : "テーマとレポートを読み込んでいます。";
+  elements.error.hidden = true;
+  elements.error.textContent = "";
   try {
-    const response = await fetch(staticAssetUrl(REPORT_INDEX_PATH));
+    const indexUrl = new URL(staticAssetUrl(REPORT_INDEX_PATH));
+    if (refresh) indexUrl.searchParams.set("refresh", String(Date.now()));
+    const response = await fetch(indexUrl, { cache: refresh ? "reload" : "default" });
     if (!response.ok) throw new Error(`レポート一覧JSONの読み込みに失敗しました (${response.status})`);
     const index = parseIndex(await response.json());
     if (index.length === 0) throw new Error("レポート一覧に表示できるファイルがありません。");
 
-    const results = await Promise.allSettled(index.map(loadReport));
-    reports = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    const refreshToken = refresh ? String(Date.now()) : "";
+    const results = await Promise.allSettled(index.map((report) => loadReport(report, refreshToken)));
+    const refreshedReports = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
     const failures = results.filter((result) => result.status === "rejected");
-    if (reports.length === 0) throw new Error("レポートを読み込めませんでした。");
+    if (refreshedReports.length === 0) throw new Error("レポートを読み込めませんでした。");
 
+    reports = refreshedReports;
     reports.sort((left, right) => right.date.localeCompare(left.date));
+    if (selectedCategory !== "all" && !reports.some((report) => report.category === selectedCategory)) {
+      selectedCategory = "all";
+    }
     renderTopicFiles();
+    renderTopicFilters();
+    document.querySelectorAll(".topic-link").forEach((button) => {
+      const selected = button.dataset.category === selectedCategory;
+      button.classList.toggle("is-active", selected);
+    });
     const newest = reports[0];
     elements.reportCount.textContent = String(reports.length).padStart(2, "0");
     elements.sidebarCount.textContent = String(reports.length);
@@ -562,12 +642,22 @@ async function initialize() {
         .map(({ reason }) => reason instanceof Error ? reason.message : String(reason))
         .join(" / ");
       elements.error.textContent = `${failures.length}件のレポートを読み込めませんでした: ${failureDetails}`;
+      elements.topicRefreshStatus.textContent = `更新しました。一部のレポート ${failures.length} 件を読み込めませんでした。`;
+    } else {
+      elements.topicRefreshStatus.textContent = refresh ? "テーマとレポートを更新しました。" : "";
     }
   } catch (error) {
-    elements.featured.classList.remove("featured-loading");
-    elements.featured.textContent = "レポートを表示できませんでした。";
+    if (reports.length === 0) {
+      elements.featured.classList.remove("featured-loading");
+      elements.featured.textContent = "レポートを表示できませんでした。";
+    }
     elements.error.hidden = false;
     elements.error.textContent = error instanceof Error ? error.message : "レポートの読み込みに失敗しました。";
+    elements.topicRefreshStatus.textContent = "更新に失敗しました。現在の表示は維持されています。";
+  } finally {
+    elements.topicRefresh.disabled = false;
+    elements.topicRefresh.classList.remove("is-loading");
+    elements.topicRefresh.removeAttribute("aria-busy");
   }
 }
 
@@ -670,6 +760,7 @@ document.querySelector("#clear-filters").addEventListener("click", () => {
   elements.labelFilter.value = "all";
   setCategory("all");
 });
+elements.topicRefresh.addEventListener("click", () => loadLibrary(true));
 elements.dialog.addEventListener("click", (event) => {
   if (event.target === elements.dialog) elements.dialog.close();
 });
@@ -716,4 +807,4 @@ if (supabaseClient) {
 window.addEventListener("focus", refreshCloudReadingState);
 document.addEventListener("visibilitychange", refreshCloudReadingState);
 
-initialize();
+loadLibrary();
