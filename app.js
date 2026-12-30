@@ -395,12 +395,20 @@ function reportCard(report, featured = false) {
       <span class="featured-art" aria-hidden="true"><span class="art-square"></span></span>
     </button>`;
   }
-  return `<button class="report-card" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
-    <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span>${readingBadges}<span class="card-arrow" aria-hidden="true">↗</span></span>
-    <span class="report-card-title" role="heading" aria-level="3">${title}</span>
-    <span class="report-card-summary">${summary}</span>
-    <span class="card-meta"><span>${date}</span></span>
-  </button>`;
+  return `<article class="report-card">
+    <button class="report-card-open" type="button" data-report="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を読む">
+      <span class="report-card-top"><span class="tag tag-${color}"><span class="topic-dot dot-${color}"></span>${highlightText(categoryLabel(report.category), query)}</span>${readingBadges}<span class="card-arrow" aria-hidden="true">↗</span></span>
+      <span class="report-card-title" role="heading" aria-level="3">${title}</span>
+      <span class="report-card-summary">${summary}</span>
+    </button>
+    <span class="report-card-actions"><span class="card-meta"><span>${date}</span></span>${readLaterButtonHtml(report, "card-read-later")}</span>
+  </article>`;
+}
+
+function readLaterButtonHtml(report, className = "") {
+  const isSavedForLater = readLaterPaths.has(report.path);
+  const label = isSavedForLater ? "後で読むから削除" : "後で読むに追加";
+  return `<button class="read-later-toggle ${className}${isSavedForLater ? " is-saved" : ""}" type="button" data-read-later="${escapeHtml(report.path)}" aria-label="${escapeHtml(report.title)}を${label}" aria-pressed="${isSavedForLater}">${isSavedForLater ? "後で読む ✓" : "＋ 後で読む"}</button>`;
 }
 
 function readingBadgesHtml(report) {
@@ -486,9 +494,10 @@ function renderTopicFiles() {
       laterButton.dataset.readLater = report.path;
       const isSavedForLater = readLaterPaths.has(report.path);
       laterButton.textContent = isSavedForLater ? "後で読む ✓" : "＋ 後で読む";
-      laterButton.setAttribute("aria-label", `${report.title}を後で読む`);
+      laterButton.setAttribute("aria-label", `${report.title}を${isSavedForLater ? "後で読むから削除" : "後で読むに追加"}`);
       laterButton.setAttribute("aria-pressed", String(isSavedForLater));
       laterButton.classList.toggle("is-saved", isSavedForLater);
+      laterButton.title = isSavedForLater ? "後で読むから削除" : "後で読むに追加";
 
       row.append(openButton, status, laterButton);
       list.append(row);
@@ -546,19 +555,24 @@ function updateTopicFileRow(path) {
     if (badge.dataset.laterStatus === path) badge.hidden = !readLaterPaths.has(path);
   });
 
+  document.querySelectorAll("[data-read-later]").forEach((button) => {
+    if (button.dataset.readLater !== path) return;
+    const report = reports.find((item) => item.path === path);
+    if (!report) return;
+    const isSavedForLater = readLaterPaths.has(path);
+    button.textContent = isSavedForLater ? "後で読む ✓" : "＋ 後で読む";
+    button.setAttribute("aria-label", `${report.title}を${isSavedForLater ? "後で読むから削除" : "後で読むに追加"}`);
+    button.setAttribute("aria-pressed", String(isSavedForLater));
+    button.classList.toggle("is-saved", isSavedForLater);
+    button.title = isSavedForLater ? "後で読むから削除" : "後で読むに追加";
+  });
+
   const row = [...document.querySelectorAll(".topic-file-row")].find((item) => item.dataset.filePath === path);
   if (!row) return;
   const status = row.querySelector(".topic-file-status");
   const isRead = readReportPaths.has(path);
   status.textContent = isRead ? "読了" : "未読";
   status.classList.toggle("is-read", isRead);
-
-  const laterButton = row.querySelector(".topic-file-later");
-  const isSavedForLater = readLaterPaths.has(path);
-  laterButton.textContent = isSavedForLater ? "後で読む ✓" : "＋ 後で読む";
-  laterButton.setAttribute("aria-pressed", String(isSavedForLater));
-  laterButton.classList.toggle("is-saved", isSavedForLater);
-  laterButton.title = isSavedForLater ? "後で読むから削除" : "後で読むに追加";
 }
 
 function setCategory(category) {
@@ -590,7 +604,7 @@ function openReport(path) {
   updateTopicFileRow(path);
   renderReports();
   elements.dialogTitle.textContent = report.title;
-  elements.dialogMeta.innerHTML = `<span class="tag tag-${categoryColor(report.category)}"><span class="topic-dot dot-${categoryColor(report.category)}"></span>${escapeHtml(categoryLabel(report.category))}</span><span>${formatDate(report.date)}</span>${readingBadgesHtml(report)}`;
+  elements.dialogMeta.innerHTML = `<span class="tag tag-${categoryColor(report.category)}"><span class="topic-dot dot-${categoryColor(report.category)}"></span>${escapeHtml(categoryLabel(report.category))}</span><span>${formatDate(report.date)}</span>${readingBadgesHtml(report)}${readLaterButtonHtml(report, "dialog-read-later")}`;
   elements.dialogContent.innerHTML = renderMarkdown(report.content.replace(/^# .+\r?\n/, ""));
   elements.dialog.showModal();
 }
