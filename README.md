@@ -22,33 +22,9 @@ AIが産業や仕事に与える影響を、ニュースの整理とモデル性
 
 ## テーマ別ファイル・更新履歴
 
-各レポートは作成日ごとのファイルとして管理しています。以下はGitHub上の一覧スナップショットです。Webアプリの一覧はVercelのデプロイ時に生成されます。
+テーマごとのソースフォルダーへのリンク一覧です。
 
 <!-- theme-index:start -->
-### コンサル業界動向
-
-| 日付 | ファイル |
-|---|---|
-| 2026-12-28 | [src/consulting-trends/2026-12-28.md](src/consulting-trends/2026-12-28.md) |
-| 2026-12-22 | [src/consulting-trends/2026-12-22.md](src/consulting-trends/2026-12-22.md) |
-| 2026-12-21 | [src/consulting-trends/2026-12-21.md](src/consulting-trends/2026-12-21.md) |
-
-その他のファイル: [src/consulting-trends/](src/consulting-trends/)
-
-### AIモデル比較一覧
-
-| 日付 | ファイル |
-|---|---|
-| 2026-12-28 | [src/AIモデル比較一覧/2026-12-28.md](src/AIモデル比較一覧/2026-12-28.md) |
-| 2026-12-21 | [src/AIモデル比較一覧/2026-12-21.md](src/AIモデル比較一覧/2026-12-21.md) |
-
-その他のファイル: [src/AIモデル比較一覧/](src/AIモデル比較一覧/)
-
-### X Trends Digest
-
-| 日付 | ファイル |
-|---|---|
-| 2026-12-30 | [src/X Trends Digest/2026-12-30.md](src/X Trends Digest/2026-12-30.md) |
-
-その他のファイル: [src/X Trends Digest/](src/X Trends Digest/)
+- [コンサル業界動向](src/consulting-trends/)
+- [AIモデル比較一覧](src/AIモデル比較一覧/)
 <!-- theme-index:end -->

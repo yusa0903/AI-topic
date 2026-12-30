@@ -31,30 +31,9 @@ def build_index(root: Path) -> str:
     sections = []
     theme_dirs = get_theme_dirs(root)
     for theme_dir in theme_dirs:
-        files = sorted(theme_dir.rglob("*.md"))
-        if not files:
-            continue
-
         title = THEME_TITLES.get(theme_dir.name, theme_dir.name)
-        dated_files = []
-        for path in files:
-            match = DATE_PATTERN.search(path.stem)
-            if match:
-                dated_files.append((match.group(0), path))
-
-        dated_files.sort(key=lambda item: item[1].relative_to(root).as_posix())
-        dated_files.sort(key=lambda item: item[0], reverse=True)
-
-        section = [f"### {title}", ""]
-        if dated_files:
-            rows = ["| 日付 | ファイル |", "|---|---|"]
-            for date, path in dated_files[:3]:
-                relative_path = path.relative_to(root).as_posix()
-                rows.append(f"| {date} | [{relative_path}]({relative_path}) |")
-            section.extend([*rows, ""])
         relative_dir = theme_dir.relative_to(root).as_posix()
-        section.extend([f"その他のファイル: [{relative_dir}/]({relative_dir}/)", ""])
-        sections.extend(section)
+        sections.append(f"- [{title}]({relative_dir}/)")
 
     return "\n".join(sections).rstrip()
 
