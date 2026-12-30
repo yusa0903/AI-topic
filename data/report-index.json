@@ -2,37 +2,43 @@
   {
     "date": "2026-12-14",
     "category": "コンサル業界動向",
-    "path": "consulting-trends/2026-12-14.md",
-    "title": "consulting-trends/2026-12-14.md"
+    "path": "src/consulting-trends/2026-12-14.md",
+    "title": "src/consulting-trends/2026-12-14.md"
   },
   {
     "date": "2026-12-21",
     "category": "コンサル業界動向",
-    "path": "consulting-trends/2026-12-21.md",
-    "title": "consulting-trends/2026-12-21.md"
+    "path": "src/consulting-trends/2026-12-21.md",
+    "title": "src/consulting-trends/2026-12-21.md"
   },
   {
     "date": "2026-12-22",
     "category": "コンサル業界動向",
-    "path": "consulting-trends/2026-12-22.md",
-    "title": "consulting-trends/2026-12-22.md"
+    "path": "src/consulting-trends/2026-12-22.md",
+    "title": "src/consulting-trends/2026-12-22.md"
   },
   {
     "date": "2026-12-28",
     "category": "コンサル業界動向",
-    "path": "consulting-trends/2026-12-28.md",
-    "title": "consulting-trends/2026-12-28.md"
+    "path": "src/consulting-trends/2026-12-28.md",
+    "title": "src/consulting-trends/2026-12-28.md"
   },
   {
     "date": "2026-12-21",
     "category": "AIモデル比較一覧",
-    "path": "AIモデル比較一覧/2026-12-21.md",
-    "title": "AIモデル比較一覧/2026-12-21.md"
+    "path": "src/AIモデル比較一覧/2026-12-21.md",
+    "title": "src/AIモデル比較一覧/2026-12-21.md"
   },
   {
     "date": "2026-12-28",
     "category": "AIモデル比較一覧",
-    "path": "AIモデル比較一覧/2026-12-28.md",
-    "title": "AIモデル比較一覧/2026-12-28.md"
+    "path": "src/AIモデル比較一覧/2026-12-28.md",
+    "title": "src/AIモデル比較一覧/2026-12-28.md"
+  },
+  {
+    "date": "2026-12-30",
+    "category": "X Trends Digest",
+    "path": "src/X Trends Digest/2026-12-30.md",
+    "title": "src/X Trends Digest/2026-12-30.md"
   }
 ]

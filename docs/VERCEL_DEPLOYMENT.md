@@ -1,6 +1,6 @@
 # Vercel deployment
 
-This repository is a static HTML/CSS/JavaScript site. During each deployment, the Build Command in `vercel.json` runs `python3 scripts/update_readme.py` to generate `data/report-index.json` and the README index from the Markdown files. The README index shows up to the three newest files per topic and links to the topic folder for the rest; the app's JSON catalog contains all dated files. The generated files are included in the repository-root output directory (`.`); the build does not commit them back to GitHub.
+This repository is a static HTML/CSS/JavaScript site. Report Markdown files live in theme folders under `src/`. During each deployment, the Build Command in `vercel.json` runs `python3 scripts/update_readme.py` to generate `data/report-index.json` and the README index from those files. The README index shows up to the three newest files per topic and links to the topic folder for the rest; the app's JSON catalog contains all dated files. The generated files are included in the repository-root output directory (`.`); the build does not commit them back to GitHub.
 
 1. Import the `AI-topic` repository in Vercel.
 2. Set the Framework Preset to **Other** and the Root Directory to the repository root. Keep the Output Directory as `.`. The included `vercel.json` configures the build command; do not override it with an empty command in the project settings.

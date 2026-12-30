@@ -214,7 +214,9 @@ function categoryColor(category) {
 }
 
 function categoryLabel(category) {
-  return category === "AIモデル比較一覧" ? "AIモデル比較" : "コンサル業界動向";
+  if (category === "AIモデル比較一覧") return "AIモデル比較";
+  if (category === "コンサル業界動向") return "コンサル業界動向";
+  return category;
 }
 
 function formatDate(date) {
@@ -548,6 +550,7 @@ async function initialize() {
     const newest = reports[0];
     elements.reportCount.textContent = String(reports.length).padStart(2, "0");
     elements.sidebarCount.textContent = String(reports.length);
+    document.querySelector("#topic-count").textContent = String(new Set(reports.map((report) => report.category)).size).padStart(2, "0");
     elements.latestDate.textContent = formatDate(newest.date);
     elements.featured.innerHTML = reportCard(newest, true);
     elements.featured.classList.remove("featured-loading");

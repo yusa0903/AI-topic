@@ -15,7 +15,7 @@ AIが産業や仕事に与える影響を、ニュースの整理とモデル性
 
 ## 情報の更新方法
 
-1. レポートを追加するときは、内容に合うテーマのフォルダー（`consulting-trends/` または `AIモデル比較一覧/`）に、`YYYY-MM-DD.md` 形式のファイル名でMarkdownを追加します。既存レポートの訂正は該当するMarkdownファイルを編集します。
+1. レポートを追加するときは、内容に合うテーマのフォルダー（`src/consulting-trends/`、`src/AIモデル比較一覧/`、`src/X Trends Digest/`）に、`YYYY-MM-DD.md` 形式のファイル名でMarkdownを追加します。既存レポートの訂正は該当するMarkdownファイルを編集します。
 2. リポジトリのルートで `python3 scripts/update_readme.py` を実行します。READMEのテーマ別一覧と、アプリが使う `data/report-index.json` が更新されます。README内の `theme-index` マーカーで囲まれた範囲は自動生成されるため、直接編集しないでください。
 3. レポートと生成されたREADME・JSONの変更を確認し、まとめてコミットしてGitHubへpushします。GitHub上のREADME一覧はこの更新で反映されます。push後はVercelがデプロイし、アプリ用一覧もビルド時に生成します（VercelからGitHubへの自動コミットは行われません）。
 4. READMEの概要、WebアプリURL、説明文などを変更するときは、該当箇所をREADMEで直接編集します。新しいテーマを追加する場合は、テーマのフォルダーに加えて `scripts/update_readme.py` の `THEME_TITLES` に表示名を登録してください。
@@ -29,18 +29,26 @@ AIが産業や仕事に与える影響を、ニュースの整理とモデル性
 
 | 日付 | ファイル |
 |---|---|
-| 2026-12-28 | [consulting-trends/2026-12-28.md](consulting-trends/2026-12-28.md) |
-| 2026-12-22 | [consulting-trends/2026-12-22.md](consulting-trends/2026-12-22.md) |
-| 2026-12-21 | [consulting-trends/2026-12-21.md](consulting-trends/2026-12-21.md) |
+| 2026-12-28 | [src/consulting-trends/2026-12-28.md](src/consulting-trends/2026-12-28.md) |
+| 2026-12-22 | [src/consulting-trends/2026-12-22.md](src/consulting-trends/2026-12-22.md) |
+| 2026-12-21 | [src/consulting-trends/2026-12-21.md](src/consulting-trends/2026-12-21.md) |
 
-その他のファイル: [consulting-trends/](consulting-trends/)
+その他のファイル: [src/consulting-trends/](src/consulting-trends/)
 
 ### AIモデル比較一覧
 
 | 日付 | ファイル |
 |---|---|
-| 2026-12-28 | [AIモデル比較一覧/2026-12-28.md](AIモデル比較一覧/2026-12-28.md) |
-| 2026-12-21 | [AIモデル比較一覧/2026-12-21.md](AIモデル比較一覧/2026-12-21.md) |
+| 2026-12-28 | [src/AIモデル比較一覧/2026-12-28.md](src/AIモデル比較一覧/2026-12-28.md) |
+| 2026-12-21 | [src/AIモデル比較一覧/2026-12-21.md](src/AIモデル比較一覧/2026-12-21.md) |
 
-その他のファイル: [AIモデル比較一覧/](AIモデル比較一覧/)
+その他のファイル: [src/AIモデル比較一覧/](src/AIモデル比較一覧/)
+
+### X Trends Digest
+
+| 日付 | ファイル |
+|---|---|
+| 2026-12-30 | [src/X Trends Digest/2026-12-30.md](src/X Trends Digest/2026-12-30.md) |
+
+その他のファイル: [src/X Trends Digest/](src/X Trends Digest/)
 <!-- theme-index:end -->

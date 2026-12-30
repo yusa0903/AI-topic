@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the theme report index in README.md."""
+"""Regenerate the theme report index and app catalog from src/."""
 
 from pathlib import Path
 import json
@@ -12,21 +12,24 @@ DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 THEME_TITLES = {
     "consulting-trends": "コンサル業界動向",
     "AIモデル比較一覧": "AIモデル比較一覧",
+    "X Trends Digest": "X Trends Digest",
 }
 THEME_ORDER = {name: index for index, name in enumerate(THEME_TITLES)}
-IGNORED_DIRS = {"data", "docs", "scripts", "supabase"}
+
+
+def get_theme_dirs(root: Path) -> list[Path]:
+    source_root = root / "src"
+    if not source_root.is_dir():
+        raise FileNotFoundError(f"Report source directory not found: {source_root}")
+    return sorted(
+        (path for path in source_root.iterdir() if path.is_dir() and not path.name.startswith(".")),
+        key=lambda path: (THEME_ORDER.get(path.name, len(THEME_ORDER)), path.name),
+    )
 
 
 def build_index(root: Path) -> str:
     sections = []
-    theme_dirs = sorted(
-        (
-            path for path in root.iterdir()
-            if path.is_dir() and not path.name.startswith(".") and path.name not in IGNORED_DIRS
-        ),
-        key=lambda path: (THEME_ORDER.get(path.name, len(THEME_ORDER)), path.name),
-    )
-
+    theme_dirs = get_theme_dirs(root)
     for theme_dir in theme_dirs:
         files = sorted(theme_dir.rglob("*.md"))
         if not files:
@@ -49,7 +52,8 @@ def build_index(root: Path) -> str:
                 relative_path = path.relative_to(root).as_posix()
                 rows.append(f"| {date} | [{relative_path}]({relative_path}) |")
             section.extend([*rows, ""])
-        section.extend([f"その他のファイル: [{theme_dir.name}/]({theme_dir.name}/)", ""])
+        relative_dir = theme_dir.relative_to(root).as_posix()
+        section.extend([f"その他のファイル: [{relative_dir}/]({relative_dir}/)", ""])
         sections.extend(section)
 
     return "\n".join(sections).rstrip()
@@ -57,15 +61,7 @@ def build_index(root: Path) -> str:
 
 def build_report_catalog(root: Path) -> str:
     entries = []
-    theme_dirs = sorted(
-        (
-            path for path in root.iterdir()
-            if path.is_dir() and not path.name.startswith(".") and path.name not in IGNORED_DIRS
-        ),
-        key=lambda path: (THEME_ORDER.get(path.name, len(THEME_ORDER)), path.name),
-    )
-
-    for theme_dir in theme_dirs:
+    for theme_dir in get_theme_dirs(root):
         for path in sorted(theme_dir.rglob("*.md")):
             match = DATE_PATTERN.search(path.stem)
             if not match:

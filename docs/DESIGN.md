@@ -11,7 +11,7 @@ GitHub repository
   ├─ index.html / styles.css / app.js
   ├─ README.md (GitHub向けテーマ別一覧)
   ├─ data/report-index.json (アプリ向けテーマ別一覧)
-  └─ <topic>/*.md (レポート本文)
+  └─ src/<topic>/*.md (レポート本文)
           │ Vercelビルド時に一覧を生成してデプロイ
           ▼
 Vercel (静的ファイル配信)
@@ -29,7 +29,7 @@ Vercel (静的ファイル配信)
 | 領域 | 役割 | 主な管理先 |
 |---|---|---|
 | フロントエンド | 一覧、検索、本文表示、ラベル操作 | `index.html`, `styles.css`, `app.js` |
-| レポート本文 | Markdownファイルの保管 | `consulting-trends/`, `AIモデル比較一覧/` |
+| レポート本文 | Markdownファイルの保管 | `src/consulting-trends/`, `src/AIモデル比較一覧/`, `src/X Trends Digest/` |
 | 一覧データ | 表示対象ファイルとカテゴリの定義 | `data/report-index.json` |
 | 一覧生成 | テーマディレクトリからJSON一覧とREADMEの表を生成 | `scripts/update_readme.py` |
 | 静的ホスト | Gitの内容を配信 | Vercel、`vercel.json` |
@@ -67,7 +67,7 @@ Vercel (静的ファイル配信)
 
 ## 4. レポートの登録と読み込み
 
-1. `consulting-trends/` または `AIモデル比較一覧/` 内にMarkdownを追加する。サブフォルダも検索対象。アプリ一覧に載せるにはファイル名に `YYYY-MM-DD` 形式の日付が必要。
+1. `src/` 配下のテーマフォルダー（`consulting-trends/`、`AIモデル比較一覧/`、`X Trends Digest/`）にMarkdownを追加する。サブフォルダも検索対象。アプリ一覧に載せるにはファイル名に `YYYY-MM-DD` 形式の日付が必要。
 2. VercelはGit連携によるデプロイ時に、`vercel.json` のBuild Commandから `scripts/update_readme.py` を実行する。
 3. スクリプトはREADME内の各テーマについて日付の新しいファイルを最大3件表示し、残りを確認できるテーマフォルダーへのリンクを付ける。同時に、アプリ用 `data/report-index.json` には日付付きファイルを全件出力する。生成物はデプロイ成果物に含まれるが、GitHubリポジトリへ自動コミットされない。そのためGitHub上のREADME一覧は最新のコミット時点のスナップショットとなる。
 4. フロントエンドは `data/report-index.json` を読み、各レポート本文をドメインルート基準のURLで取得する。日本語テーマ名などを含む各パス要素はURLエンコードする。READMEはGitHub上の案内用で、アプリ起動時には取得しない。
@@ -77,8 +77,9 @@ Vercel (静的ファイル配信)
 
 | リポジトリ内 | Vercel上のURLパス |
 |---|---|
-| `consulting-trends/2026-12-28.md` | `/consulting-trends/2026-12-28.md` |
-| `AIモデル比較一覧/2026-12-28.md` | `/AI%E3%83%A2%E3%83%87%E3%83%AB%E6%AF%94%E8%BC%83%E4%B8%80%E8%A6%A7/2026-12-28.md` |
+| `src/consulting-trends/2026-12-28.md` | `/src/consulting-trends/2026-12-28.md` |
+| `src/AIモデル比較一覧/2026-12-28.md` | `/src/AI%E3%83%A2%E3%83%87%E3%83%AB%E6%AF%94%E8%BC%83%E4%B8%80%E8%A6%A7/2026-12-28.md` |
+| `src/X Trends Digest/2026-12-30.md` | `/src/X%20Trends%20Digest/2026-12-30.md` |
 
 VercelのFramework PresetはOther、Root Directoryはリポジトリ直下。`vercel.json` のBuild Commandは `python3 scripts/update_readme.py`、`outputDirectory` は `.` で、生成後のリポジトリ直下を配信する。Production URLは `https://ai-topic.vercel.app/`。
 
@@ -119,7 +120,7 @@ VercelのFramework PresetはOther、Root Directoryはリポジトリ直下。`ve
 
 ## 7. 運用・変更時の注意
 
-- 新しいテーマを追加するときは、テーマディレクトリと `scripts/update_readme.py` の `THEME_TITLES` を更新する。
+- 新しいテーマを追加するときは、`src/` 配下にテーマディレクトリを追加し、`scripts/update_readme.py` の `THEME_TITLES` を更新する。
 - Markdownの一覧が更新されない場合は、Vercelのビルドログと `data/report-index.json` を確認する。GitHub上のREADME一覧はVercelビルドだけでは更新されない。
 - レポートが読み込めない場合は、Vercelの対象デプロイにファイルと `data/report-index.json` が含まれること、Root Directory / Output Directory、Deployment Protectionを確認する。画面のエラーメッセージには失敗したパスとHTTPステータスが表示される。
 - GitHubの連携ブランチへのpushでVercelがデプロイし、ビルド時に一覧を生成する。一覧生成のためのGitHub Actionsによるコミットやpushは行わない。
