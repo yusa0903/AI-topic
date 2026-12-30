@@ -450,7 +450,7 @@ function renderTopicFiles() {
     topic.className = "nav-link topic-link";
     topic.type = "button";
     topic.dataset.category = category;
-    topic.setAttribute("aria-expanded", String(expandedByCategory.get(category) ?? true));
+    topic.setAttribute("aria-expanded", String(expandedByCategory.get(category) ?? false));
     const dot = document.createElement("span");
     dot.className = `topic-dot dot-${categoryColor(category)}`;
     const label = document.createElement("span");
